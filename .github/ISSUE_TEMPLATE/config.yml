@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: User guide
+    url: https://github.com/chiefhamim/CheckIT/blob/main/docs/USER_GUIDE.md
+    about: How each style, popup and setting works.

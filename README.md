@@ -1,179 +1,126 @@
-# CheckIT
+<div align="center">
 
-CheckIT is a hardware monitor for the Windows 11 taskbar. It sits next to the clock and shows CPU, GPU, memory,
-mainboard and network readings as compact ring gauges, grouped by device. Click a ring to open a Windows 11 style
-popup with the details behind it: a 60-second graph, per-thread load, top processes, temperatures, fans, clocks,
-adapters and today's peaks.
+<a href="https://github.com/chiefhamim/CheckIT/releases/latest"><img src=".github/assets/banner.png" alt="CheckIT, a hardware monitor for the Windows taskbar by chiefhamim" width="100%"></a>
 
-Every ring can be configured. You can turn it on or off, change its order, label and colour, feed it from any sensor
-LibreHardwareMonitor can read, and set its range and number format. You can also add rings for fans or for any
-other sensor.
+<br>
 
-CheckIT is based on [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) by zhongyang219. It keeps
-TrafficMonitor's classic text layout, floating main window, skins and plugin system.
+**Your PC's vitals, right next to the clock.**<br>
+CPU · GPU · Memory · Mainboard · Network · Fans, in ten taskbar styles
 
-![Rings style on a dark taskbar: CPU, GPU, RAM, mainboard and network rings, plus a fan ring and a power sensor ring](docs/images/taskbar-rings-dark.png)
+<br>
 
-![Capsule style on a light taskbar](docs/images/taskbar-capsule-light.png)
+[![Version](https://img.shields.io/github/v/release/chiefhamim/CheckIT?style=flat-square&color=1F6FE5&label=version)](https://github.com/chiefhamim/CheckIT/releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-10%20%26%2011-55514C?style=flat-square)](#requirements)
+[![Downloads](https://img.shields.io/github/downloads/chiefhamim/CheckIT/total?style=flat-square&color=55514C)](https://github.com/chiefhamim/CheckIT/releases)
+[![License](https://img.shields.io/badge/license-Anti--996-55514C?style=flat-square)](LICENSE)
 
-| CPU details | Fan details |
-| --- | --- |
-| ![CPU popup with usage graph, thread loads, package power and top processes](docs/images/flyout-cpu.png) | ![Fan popup with speed graph, duty and every fan the sensors report](docs/images/flyout-fan.png) |
+<b><a href="https://github.com/chiefhamim/CheckIT/releases/latest">Download</a></b>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="docs/USER_GUIDE.md">User guide</a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="CHANGELOG.md">Changelog</a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://github.com/chiefhamim/CheckIT/issues/new/choose">Report a bug</a>
 
-The screenshots were made from sample data with the built-in render test (`CheckIT.exe --render-test`).
+</div>
 
-## Features
+<br>
 
-- **Ten taskbar styles:**
-  - **Rings** (ring gauges with values inside), **Tiles** (rounded device tiles with mini speed sparkline), **Capsule** (compact pill with vector icons), **Bars**, **Sparkline**, **Minimal**, **Gauge**, **Meter**, **Columns**, and **Classic** (TrafficMonitor's label/value grid).
-  - Switch styles from the right-click menu (**Taskbar style**) or in **Settings › Taskbar › Style**.
-- **Desktop & Laptop mode:**
-  - **Desktop mode** displays your full set of readings alongside the clock; clicking any device opens its dedicated popup.
-  - **Laptop mode** keeps smaller laptop screens clean by letting you choose any subset of the 5 core readings (`CPU`, `GPU`, `Memory`, `Mainboard`, `Network speed`) for the taskbar — and clicking *any* of them opens the details flyout with a 5-device switcher bar across the top (`Ctrl+1..5` or click/drag) so you never miss the other 4 readings. Switch live from right-click › **Taskbar mode** or **Settings › Taskbar › Taskbar mode**.
-- **Tray icon summary hover card:** Hovering the notification area icon shows computer name, uptime, 60 s CPU sparkline (`max %`), 2×2 hardware tile cards (CPU, GPU, Memory, Storage), live Download/Upload, today's total usage, and today's CPU peak.
-- **Grouped by device:**
-  - CPU: usage, temperature and clock.
-  - GPU: usage and temperature.
-  - RAM: usage and module temperature.
-  - Mainboard: temperature.
-  - Network: upload and download in one ring.
-  - Disk and today's traffic.
-- **Configurable rings** (**Options > Rings & Layout**): order, on/off, label, colour, value source and second-line
-  source, ring range (auto or custom), decimals and reactive colours.
-- **Fan rings.** A fan ring shows the fastest of the fans you pick. It can show the speed against the highest speed
-  seen, the duty %, or a number only. A GPU fan in zero-RPM mode shows "idle stop" instead of "stopped".
-- **Rings from any sensor.** Any sensor LibreHardwareMonitor finds on your PC can become a ring: power, clock,
-  voltage, current, load, temperature, data, throughput and more.
-- **Network ring full scale.** Choose Auto (the adapter's link speed), a preset from 100 Mbit/s to 10 Gbit/s, or a
-  custom value in MB/s or Mbit/s.
-- **Details popups** for CPU, GPU, RAM, mainboard, network, fan and sensor rings. When a reading is missing, the popup
-  says why (for example "needs the full version" or "run as administrator") instead of showing zeros.
-- **Temperature unit:** °C or °F, used everywhere.
-- **Settings tools:** export and import all settings, or **Reset all** to go back to the defaults.
-- **Windows 11 quality:**
-  - Segoe UI Variable, dark and light taskbars, and high contrast.
-  - Per-Monitor V2 DPI awareness (100-200 %).
-  - Custom colours are adjusted for contrast.
-  - Every taskbar item and popup row has a UI Automation name.
-  - Menus and settings work from the keyboard.
-- **Light on resources:**
-  - Only the sensors that are shown are read.
-  - The full sensor list is built only while the settings page or a sensor popup is open.
-  - The taskbar repaints once per monitor tick.
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/what-it-does-dark.svg"><img src=".github/assets/headings/what-it-does-light.svg" alt="What it does" height="31"></picture>
 
-## Install and run
+**CheckIT sits next to the clock and shows how your PC is doing, grouped by device.** Hover over a reading for a quick card, click it for the full story.
 
-CheckIT runs on 64-bit Windows 10 and 11. Make sure these prerequisites are present:
+<table>
+<tr>
+<td width="33%" valign="top"><b>Ten taskbar styles</b><br><sub>Rings, Tiles, Capsule, Bars, Sparkline, Minimal, Gauge, Meter, Columns and Classic. Each fits the same narrow space beside the clock.</sub></td>
+<td width="33%" valign="top"><b>Details on click</b><br><sub>Windows 11 popups for CPU, GPU, RAM, mainboard, network and fans: 60-second graphs, per-thread load, top processes, clocks, power and today's peaks.</sub></td>
+<td width="33%" valign="top"><b>Tray hover card</b><br><sub>One glance at everything: uptime, the four main devices, live speeds, data used today, fan speeds and the CPU peak.</sub></td>
+</tr>
+<tr>
+<td valign="top"><b>Data usage history</b><br><sub>Today, this week, this month and all time, with a 30-day chart, top apps, CSV logging and import of TrafficMonitor history.</sub></td>
+<td valign="top"><b>Rings you configure</b><br><sub>Turn rings on or off, reorder, rename and recolour them, or add one for any fan or sensor LibreHardwareMonitor can read.</sub></td>
+<td valign="top"><b>Copy anything</b><br><sub>A value, a row or a whole device report, ready to paste into a forum post or a support ticket.</sub></td>
+</tr>
+</table>
 
-| Requirement | Edition | Purpose & Download |
-| --- | --- | --- |
-| **Microsoft Visual C++ 2015–2022 Redistributable (x64)** | Full & Lite | Required C++ runtime (`aka.ms/vs/17/release/vc_redist.x64.exe`). |
-| **.NET 8.0 Desktop Runtime (x64)** | Full & Lite | Required for the modern WinUI 3 `Settings\CheckIT.Settings.exe` window (`dotnet.microsoft.com`). Without it, CheckIT falls back to the built-in Classic options dialog. |
-| **.NET Framework 4.7.2+** | Full | Built into Windows 10 (1803+) & Windows 11 for the sensor bridge. |
-| **[PawnIO](https://pawnio.eu) Driver + Administrator** | Full only | Needed for CPU temp/power, motherboard Super I/O fans/temps/voltages, and DIMM temps (Secure Boot & HVCI compatible). GPU, Disk, RAM, CPU% and Network work without it; Lite needs neither PawnIO nor Admin. |
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/gallery-dark.svg"><img src=".github/assets/headings/gallery-light.svg" alt="Gallery" height="31"></picture>
 
-The taskbar styles other than Classic need Direct2D rendering (on by default) and a horizontal taskbar.
+<p align="center">
+  <a href=".github/assets/gallery/01-taskbar-styles-dark.png"><img src=".github/assets/gallery/01-taskbar-styles-dark.png" alt="All ten taskbar styles on a dark taskbar" width="47%"></a>&nbsp;&nbsp;&nbsp;
+  <a href=".github/assets/gallery/02-taskbar-styles-light.png"><img src=".github/assets/gallery/02-taskbar-styles-light.png" alt="All ten taskbar styles on a light taskbar" width="47%"></a>
+</p>
+<p align="center">
+  <a href=".github/assets/gallery/03-hover-card.png"><img src=".github/assets/gallery/03-hover-card.png" alt="Tray hover card, Dark and Light" width="47%"></a>&nbsp;&nbsp;&nbsp;
+  <a href=".github/assets/gallery/04-cpu-details.png"><img src=".github/assets/gallery/04-cpu-details.png" alt="CPU details popup and CPU hover card" width="47%"></a>
+</p>
+<p align="center">
+  <a href=".github/assets/gallery/05-usage-history.png"><img src=".github/assets/gallery/05-usage-history.png" alt="Network usage history with a 30-day chart" width="47%"></a>&nbsp;&nbsp;&nbsp;
+  <a href=".github/assets/gallery/06-fans.png"><img src=".github/assets/gallery/06-fans.png" alt="Fans popup with live speed graph" width="47%"></a>
+</p>
 
-1. Build CheckIT (see below), or extract a release package.
-2. Copy the **whole** output folder to where CheckIT should live. Keep these together:
-   - `CheckIT.exe` and `OpenHardwareMonitorApi.dll` must come from the same build.
-   - The full build also needs the LibreHardwareMonitor DLLs next to them, plus `Settings\` for the WinUI 3 Settings app.
-3. Run `CheckIT.exe`. To start it with Windows, turn on **Settings › General › Start with Windows**. With the "Task schedule" auto-run mode, the full build registers a Task Scheduler task (`\CheckIT\Autorun for <user>`), so it can start elevated without a UAC prompt.
+<p align="center"><sub>Click any image for full size. Images are drawn from sample data with the built-in render test.</sub></p>
 
-Where the settings are stored:
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/install-dark.svg"><img src=".github/assets/headings/install-light.svg" alt="Install" height="31"></picture>
 
-- **Portable mode:** next to the exe, when a `global_cfg.ini` there sets `portable_mode = true`.
-- **Otherwise:** in `%AppData%\CheckIT`.
+1. Download **`CheckIT-<version>-Setup-x64.exe`** from the [latest release](https://github.com/chiefhamim/CheckIT/releases/latest).
+2. Run it. Setup installs the Visual C++ runtime if it is missing and can download the optional PawnIO driver for mainboard sensors.
+3. CheckIT appears next to the clock. Right-click it for styles and settings, hover for a card, click a device for its details.
 
-On the first run, if `%AppData%\CheckIT` has no `config.ini` yet and `%AppData%\TrafficMonitor` exists, CheckIT
-copies TrafficMonitor's `config.ini` and traffic history once. It never changes TrafficMonitor's own files, so
-both programs can run side by side.
+> [!NOTE]
+> CheckIT is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**. Every release lists its SHA-256 in `SHA256SUMS.txt`; check your download with `Get-FileHash .\CheckIT-1.0.0-Setup-x64.exe` in PowerShell.
 
-CheckIT does not check for updates online.
+<details>
+<summary><b>Silent install, upgrade and uninstall</b></summary>
+<br>
 
-- The [user guide](docs/USER_GUIDE.md) explains every setting.
-- The [settings reference](docs/SETTINGS_REFERENCE.md) lists every key of `config.ini`.
+- Silent install: `CheckIT-1.0.0-Setup-x64.exe /SILENT /TASKS="autorun"` (add `,pawnio` to install the driver as well).
+- Upgrading: run the new Setup. It closes CheckIT gracefully first, so today's history is saved.
+- Settings and history live in `%APPDATA%\CheckIT`. The uninstaller asks whether to remove them (default: keep).
 
-## Administrator rights and PawnIO
+</details>
 
-| Build | Runs as | Sensors |
-| --- | --- | --- |
-| Full (`CheckIT.sln`) | Administrator | LibreHardwareMonitor 0.9.6: CPU, GPU, mainboard (SuperIO / embedded controller), memory modules, storage, fans, voltages, power |
-| Lite (`CheckIT_Lite.sln`) | Normal user | No LibreHardwareMonitor: CPU, GPU, memory and disk usage, CPU clock and network, but no temperatures, fans, voltages or power; no FAN or sensor rings |
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/requirements-dark.svg"><img src=".github/assets/headings/requirements-light.svg" alt="Requirements" height="31"></picture>
 
-LibreHardwareMonitor reads some sensors through the [PawnIO](https://pawnio.eu) driver:
+| | |
+| :-- | :-- |
+| **Windows** | Windows 10 version 2004 or newer, or Windows 11, 64-bit (x64) |
+| **Rights** | Administrator to install. CheckIT runs elevated so it can read hardware sensors. |
+| **Optional** | [PawnIO](https://pawnio.eu) driver, offered by Setup |
 
-- CPU temperature and power.
-- Mainboard temperatures, fans and voltages.
-- Memory module temperatures.
+<details>
+<summary><b>What needs PawnIO</b></summary>
+<br>
 
-PawnIO must be installed separately, and CheckIT must run as administrator to open it. CheckIT does not install
-drivers itself.
+LibreHardwareMonitor reads some sensors through the PawnIO driver: CPU temperature and power, mainboard temperatures, fans and voltages, and memory module temperatures. Without it, GPU, disk, usage and network readings still work, and CheckIT tells you why the others are missing (a notice at start-up, and a note in the popups).
 
-Without PawnIO, or when CheckIT is not elevated:
+</details>
 
-- GPU and disk sensors still work.
-- The sensors in the list above are missing.
-- CheckIT says why: a notice at start-up, and a note in the popups and on the settings page.
+<details>
+<summary><b>Build from source</b></summary>
+<br>
 
-## Building
+Visual Studio 2022 with the C++ desktop workload, MFC and the Windows 11 SDK. See **[docs/BUILDING.md](docs/BUILDING.md)** for the full and lite builds, the installer and the render test.
 
-Requirements:
+</details>
 
-- Visual Studio 2022 (or Build Tools 2022) with the "Desktop development with C++" workload, the v143 toolset and
-  MFC.
-- Full build only: C++/CLI support and the .NET Framework 4.7.2 targeting pack.
-- The Windows 11 SDK 10.0.26100.0 (pinned in `Directory.Build.props`).
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/credits-dark.svg"><img src=".github/assets/headings/credits-light.svg" alt="Credits &amp; License" height="31"></picture>
 
-From a PowerShell prompt in the repository folder:
+CheckIT's taskbar styles, popups, hover cards, usage history, settings app and installer are by [chiefhamim](https://github.com/chiefhamim). CheckIT is based on [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) by zhongyang219, which is released under the Anti-996 License; its license texts are kept unchanged in [LICENSE](LICENSE) and [LICENSE_CN](LICENSE_CN).
 
-```powershell
-$msb = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\amd64\MSBuild.exe"
+| Component | Source | License |
+| :--- | :--- | :--- |
+| Base application, skins, plugin interface, translations | [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) | Anti-996 |
+| Hardware sensors | [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 and its dependencies | MPL-2.0 |
+| Low-level sensor driver (optional, downloaded by Setup) | [PawnIO](https://pawnio.eu) | GPL-2.0 |
+| XML parsing | [TinyXML-2](https://github.com/leethomason/tinyxml2) | zlib |
+| Settings app | .NET 10, Windows App SDK 1.8, Windows Community Toolkit | MIT |
 
-# Full build (LibreHardwareMonitor sensors) -> Bin\x64\Release\CheckIT.exe
-& $msb CheckIT.sln "-p:Configuration=Release" "-p:Platform=x64" -m -nologo -v:minimal
+The full list is in [installer/THIRD-PARTY-NOTICES.txt](installer/THIRD-PARTY-NOTICES.txt). TrafficMonitor's original READMEs are in [docs/upstream](docs/upstream/README_en-us.md).
 
-# Lite build (no sensors, no administrator rights) -> Bin\x64\Release (lite)\CheckIT.exe
-& $msb CheckIT_Lite.sln "-p:Configuration=Release (lite)" "-p:Platform=x64" -m -nologo -v:minimal
-```
+<br>
 
-The pre-build step runs `TrafficMonitor\print_compile_time.bat`. If the build stops with exit code 9009, your
-shell has the `NoDefaultCurrentDirectoryInExePath` environment variable set. Remove it for the build with
-`Remove-Item Env:NoDefaultCurrentDirectoryInExePath`.
+---
 
-The project and folder names inside the solution are still `TrafficMonitor`; the output is `CheckIT.exe`.
-
-### Render test
-
-`CheckIT.exe --render-test <output folder> [--config <config.ini>]` draws every taskbar style and every popup from
-sample data into PNG files. It covers dark and light themes, 96-192 DPI, and typical, maximum, missing and
-long-name data sets.
-
-It also writes:
-
-- `index.html`, a contact sheet of all images.
-- `manifest.tsv`.
-- `render-test.log`.
-
-It does not open windows, load the sensor library or write any settings. Its exit code is 0 when every image was
-written.
-
-## Credits and license
-
-CheckIT is based on **TrafficMonitor** by zhongyang219: <https://github.com/zhongyang219/TrafficMonitor>. Most of
-the code, the skins, the plugin interface and the translations come from that project and its contributors.
-
-TrafficMonitor is released under the Anti-996 License. Its license texts are kept unchanged in [LICENSE](LICENSE)
-and [LICENSE_CN](LICENSE_CN) and apply to this code base. The original TrafficMonitor READMEs are in
-[docs/upstream](docs/upstream/README_en-us.md). TrafficMonitor's help files and update logs are kept in this
-repository unchanged.
-
-Third-party components:
-
-- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 (MPL-2.0), with its
-  dependencies in `third_party/lhm-0.9.6`. It provides the hardware sensors in the full build.
-- [PawnIO](https://pawnio.eu), the driver LibreHardwareMonitor uses for low-level sensor access. It is installed
-  separately and not included.
-- [TinyXML-2](https://github.com/leethomason/tinyxml2) (zlib license).
-
-See [CHANGELOG.md](CHANGELOG.md) for what changed from TrafficMonitor 1.8.6.
+<p align="center">
+  <sub>Made by <a href="https://github.com/chiefhamim">chiefhamim</a> · Found a bug? <a href="https://github.com/chiefhamim/CheckIT/issues/new/choose">Open an issue</a></sub>
+</p>

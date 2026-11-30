@@ -158,6 +158,8 @@ namespace
 
     std::wstring ComputerDisplayName()
     {
+        if (theApp.IsRenderTest())          //sample images: never the real machine name, and the same on every PC
+            return L"DESKTOP-CHECKIT";
         wchar_t name[MAX_COMPUTERNAME_LENGTH + 1]{};
         DWORD len = MAX_COMPUTERNAME_LENGTH + 1;
         if (::GetComputerNameW(name, &len) && len > 0)

@@ -1,37 +1,38 @@
-name: Bug Report
-description: File a bug report
+name: Bug report
+description: Something in CheckIT doesn't work or shows a wrong value
+labels: [bug]
 body:
-  - type: checkboxes
-    attributes: 
-      label: Prerequisites
-      options:
-        - label: I have searched for related issues in the [issues](https://github.com/halo-dev/halo/issues) list.
-          required: true
-        - label: I have read the [FAQ](https://github.com/zhongyang219/TrafficMonitor/blob/master/Help_en-us.md) in detail and searched for related issues in FAQ list.
-          required: true
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time. One problem per report, please.
   - type: input
     attributes:
-      label: Current TrafficMonitor Version
-      description: Right-click the TrafficMonitor tray icon, select `Help` → `About`.
-    validations: 
+      label: CheckIT version
+      description: Right-click CheckIT, then **Help › About** (for example `1.0.0 (x64)`).
+    validations:
       required: true
   - type: input
     attributes:
-      label: Current Operating System Version
-    validations: 
+      label: Windows version
+      description: Press Win+R, type `winver` (for example `Windows 11 24H2, build 26100`).
+    validations:
       required: true
-  - type: textarea
+  - type: dropdown
     attributes:
-      label: What happened?
-      description: "For ease of management, please do not report multiple unrelated issues under the same issue."
+      label: Taskbar style
+      options: [Rings, Tiles, Capsule, Bars, Sparkline, Minimal, Gauge, Meter, Columns, Classic, Not related to a style]
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Log Output
-      description: "Error logs can be found in the TrafficMonitor root directory.<br>This will be automatically formatted as code, so no backticks are needed."
-      render: shell
+      label: What happened, and what did you expect?
+    validations:
+      required: true
   - type: textarea
     attributes:
-      label: Additional Information
-      description: "If you have other information to note, you can fill it in here."
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+  - type: textarea
+    attributes:
+      label: Device report or screenshot
+      description: For a wrong reading, open the device's popup and click **Copy report**, then paste it here. Screenshots help too.
