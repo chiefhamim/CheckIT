@@ -1,9 +1,31 @@
 # Changelog
 
-## CheckIT 1.1.0
+## CheckIT 1.0.0 (30 November 2026)
 
-This release answers the requests for wider, richer popups, copying, usage history, logging and a menu and settings
-window that look like Windows 11 rather than TrafficMonitor.
+First public release. CheckIT is based on TrafficMonitor 1.8.6 by zhongyang219 (upstream source as of September
+2026). This list describes what changed compared with TrafficMonitor 1.8.6.
+
+### Highlights
+
+- Ten taskbar styles (Rings, Tiles, Capsule, Bars, Sparkline, Minimal, Gauge, Meter, Columns and Classic), with
+  readings grouped by device.
+- Windows 11 details popups for CPU, GPU, RAM, mainboard, network and fans: graphs, tabs, today's peaks and copy.
+- A tray hover card with a system summary, today's data usage and fan speeds.
+- Daily, weekly and monthly usage history, CSV logging and import of TrafficMonitor history.
+- Configurable rings that can show any sensor LibreHardwareMonitor reads.
+- Desktop and Laptop modes.
+- An installer with an optional PawnIO driver for mainboard sensors.
+
+### Final polish before release
+
+- Tiles, Gauge, Meter, Columns and Bars have refined layouts (clearer units, tighter spacing) within the same
+  taskbar width. The colours are unchanged.
+- Classic: hovering over CPU, GPU, RAM, MB or the network speeds shows that device's card, and clicking opens its
+  details. Before, Classic showed only the summary card, and clicking worked only in Laptop mode.
+- Classic: the download and upload speeds take the colour of their triangles.
+- Tray hover card: the Fans row shows live readings. Before, the card never asked for sensor readings, so the row
+  stayed hidden unless a details popup was open.
+- Network speeds on the taskbar show three significant digits.
 
 ### Desktop & Laptop mode + tray hover polish
 
@@ -93,11 +115,6 @@ window that look like Windows 11 rather than TrafficMonitor.
 
 - Copying to the clipboard checks the allocation, frees it on failure and always closes the clipboard.
 - The settings render harness (`--render-settings`) waits until every page has painted and captures full pages whole.
-
-## CheckIT 1.0.0
-
-CheckIT 1.0.0 is the first release of CheckIT. It is based on TrafficMonitor 1.8.6 by zhongyang219 (upstream
-source as of September 2026). This list describes what changed compared with TrafficMonitor 1.8.6.
 
 ### New product identity
 

@@ -1697,9 +1697,9 @@ namespace
         check = mb(L"check-pawnio", APP_NAME, CCommon::LoadText(IDS_PAWNIO_NOT_INSTALLED).GetString(), MB_OK | MB_ICONWARNING);
         check->show_dont_show_again = true;
         const std::wstring crash_details = L"Stack trace:\r\n0x00007FF6A1B2C3D4 CheckIT.exe CTaskBarDlg::OnTimer + 0x2c4\r\n0x00007FF6A1B0F00D CheckIT.exe CWnd::OnWndMsg + 0x88\r\n"
-            L"0x00007FFB12345678 USER32.dll DispatchMessageW + 0x1d1\r\n\r\nWindows version: 10.0.26300\r\nCheckIT 1.1.0 (x64)\r\nDPI: 144\r\nHardware monitor: on (PawnIO OK)";
+            L"0x00007FFB12345678 USER32.dll DispatchMessageW + 0x1d1\r\n\r\nWindows version: 10.0.26300\r\nCheckIT 1.0.0 (x64)\r\nDPI: 144\r\nHardware monitor: on (PawnIO OK)";
         CheckitDialogOptions* crash = mb(L"crash", APP_NAME,
-            CCommon::LoadTextFormat(IDS_CRASH_INFO, { L"C:\\Users\\Public\\CheckIT\\CheckIT_1.1.0.dmp" }).GetString(), MB_OK | MB_ICONERROR, crash_details);
+            CCommon::LoadTextFormat(IDS_CRASH_INFO, { L"C:\\Users\\Public\\CheckIT\\CheckIT_1.0.0.dmp" }).GetString(), MB_OK | MB_ICONERROR, crash_details);
         crash->details_expanded = true;
         crash->buttons.front().label = CCommon::LoadText(L"TXT_CLOSE").GetString();
         mb(L"details-collapsed", APP_NAME, CCommon::LoadText(IDS_HARDWARE_INFO_ACQUIRE_FAILED_ERROR).GetString(), MB_OK | MB_ICONERROR, crash_details);

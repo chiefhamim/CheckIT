@@ -16,7 +16,7 @@ public:
     enum { IDD = IDD_ABOUT_SETTINGS_DIALOG };
 #endif
 
-    static CString GetVersionText();        // "1.1.0 (x64)" (+ lite / debug)
+    static CString GetVersionText();        // "1.0.0 (x64)" (+ lite / debug)
 
 protected:
     CLinkStatic m_link_tm;

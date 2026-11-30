@@ -19,7 +19,7 @@ PawnIO is downloaded rather than bundled because the PawnIO.Setup repository has
 - A running CheckIT is closed with WM_CLOSE, so it saves its history. Setup never force-kills it.
 - The "Start CheckIT when I sign in" task runs `CheckIT.exe --set-autorun`, which registers CheckIT's own Task Scheduler entry at the highest run level. The uninstaller runs `--remove-autorun`.
 - When run interactively, the uninstaller asks whether to delete `%APPDATA%\CheckIT` (default No). It leaves PawnIO installed.
-- Silent install: `CheckIT-1.1.0-Setup-x64.exe /SILENT /TASKS="autorun"` (add `,pawnio` to install the driver).
+- Silent install: `CheckIT-1.0.0-Setup-x64.exe /SILENT /TASKS="autorun"` (add `,pawnio` to install the driver).
 
 ## Code signing (needed before public release)
 Unsigned builds trigger SmartScreen ("Windows protected your PC"). With a certificate:
