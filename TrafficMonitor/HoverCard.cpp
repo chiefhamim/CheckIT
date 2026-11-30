@@ -1386,6 +1386,19 @@ namespace
     }
 }
 
+// The tray card's Fans row needs the sensor snapshot (fan speeds), which the monitor thread only takes on request.
+// Wanted while the card is up and for a minute after it closes, so hovering again shows the fans at once.
+namespace
+{
+    std::atomic<unsigned long long> g_sensors_wanted_until{ 0 };
+    constexpr unsigned long long SENSOR_LINGER_MS = 60 * 1000;
+}
+
+bool CheckitHoverCardSensorsWanted()
+{
+    return ::GetTickCount64() < g_sensors_wanted_until.load();
+}
+
 namespace CheckitHoverCard
 {
     void Show(HWND owner, Kind kind, DetailDevice device, int group, const CRect& anchor, bool click_hint)
@@ -1398,6 +1411,7 @@ namespace CheckitHoverCard
         g.group = group;
         g.anchor = anchor;
         g.click_hint = click_hint;
+        g_sensors_wanted_until.store(::GetTickCount64() + SENSOR_LINGER_MS);
         UINT dpi = (owner != nullptr) ? ::GetDpiForWindow(owner) : 96;
         if (dpi == 0)
             dpi = 96;
@@ -1421,6 +1435,7 @@ namespace CheckitHoverCard
         RecordHistories();
         if (!IsVisible())
             return;
+        g_sensors_wanted_until.store(::GetTickCount64() + SENSOR_LINGER_MS);
         const bool light = SystemUsesLight();
         if (light != g.light)
         {

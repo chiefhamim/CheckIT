@@ -5,6 +5,7 @@
 
 // CheckitRings.cpp: the ring model wants the sensor snapshot (its settings page lists the sensor catalog)
 bool CheckitRingsSnapshotWanted();
+bool CheckitHoverCardSensorsWanted();     //HoverCard.cpp: the tray card shows fan speeds
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
 #include <Psapi.h>
@@ -2804,7 +2805,8 @@ bool CDetailData::IsSensorSnapshotWanted() const
     return false;
 #else
     return m_impl->IsOpen(DetailDevice::CPU) || m_impl->IsOpen(DetailDevice::GPU) || m_impl->IsOpen(DetailDevice::RAM) || m_impl->IsOpen(DetailDevice::BOARD)
-        || m_impl->IsOpen(DetailDevice::FAN) || m_impl->IsOpen(DetailDevice::SENSOR) || CheckitRingsSnapshotWanted();
+        || m_impl->IsOpen(DetailDevice::FAN) || m_impl->IsOpen(DetailDevice::SENSOR) || CheckitRingsSnapshotWanted()
+        || CheckitHoverCardSensorsWanted();
 #endif
 }
 
