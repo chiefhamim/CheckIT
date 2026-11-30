@@ -16,6 +16,8 @@ CPU · GPU · Memory · Mainboard · Network · Fans, in ten taskbar styles
 
 <b><a href="https://github.com/chiefhamim/CheckIT/releases/latest">Download</a></b>
 &nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://checkit.hamim2964.workers.dev">Website &amp; live demo</a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="docs/USER_GUIDE.md">User guide</a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="CHANGELOG.md">Changelog</a>
@@ -117,6 +119,8 @@ CheckIT is by [chiefhamim](https://github.com/chiefhamim). Built on [TrafficMoni
 Full list: [THIRD-PARTY-NOTICES.txt](installer/THIRD-PARTY-NOTICES.txt).
 
 <br>
+
+> **Try it before you install:** [checkit.hamim2964.workers.dev](https://checkit.hamim2964.workers.dev) runs CheckIT's real renders on a Windows taskbar drawn at your screen's resolution and scaling. Hover a reading, click it, right-click for the menu, and switch between all ten styles.
 
 ---
 
