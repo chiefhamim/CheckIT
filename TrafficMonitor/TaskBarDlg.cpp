@@ -300,6 +300,9 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
     const bool net_item = (type == TDI_UP || type == TDI_DOWN || type == TDI_TOTAL_SPEED);
     if (net_item && !theApp.m_taskbar_data.specify_each_item_color)
         label_color = CTaskbarDefaultStyle::GetVividMetricColor(type, IsTaskbarLight());
+    //The speeds follow their triangle colour too, unless the user gave the value a colour of its own
+    if (net_item && (text_color == CTaskbarDefaultStyle::GetVividValueColor(false) || text_color == CTaskbarDefaultStyle::GetVividValueColor(true)))
+        text_color = label_color;
     ApplyHighContrastTextColors(label_color, text_color);
 
     //设置标签和数值的矩形区域
