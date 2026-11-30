@@ -105,17 +105,16 @@ Visual Studio 2022 with the C++ desktop workload, MFC and the Windows 11 SDK. Se
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/credits-dark.svg"><img src=".github/assets/headings/credits-light.svg" alt="Credits &amp; License" height="31"></picture>
 
-CheckIT's taskbar styles, popups, hover cards, usage history, settings app and installer are by [chiefhamim](https://github.com/chiefhamim). CheckIT is based on [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) by zhongyang219, which is released under the Anti-996 License; its license texts are kept unchanged in [LICENSE](LICENSE) and [LICENSE_CN](LICENSE_CN).
+CheckIT is by [chiefhamim](https://github.com/chiefhamim). Built on [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) by zhongyang219 ([Anti-996 License](LICENSE)).
 
 | Component | Source | License |
 | :--- | :--- | :--- |
-| Base application, skins, plugin interface, translations | [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) | Anti-996 |
 | Hardware sensors | [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 and its dependencies | MPL-2.0 |
 | Low-level sensor driver (optional, downloaded by Setup) | [PawnIO](https://pawnio.eu) | GPL-2.0 |
 | XML parsing | [TinyXML-2](https://github.com/leethomason/tinyxml2) | zlib |
 | Settings app | .NET 10, Windows App SDK 1.8, Windows Community Toolkit | MIT |
 
-The full list is in [installer/THIRD-PARTY-NOTICES.txt](installer/THIRD-PARTY-NOTICES.txt). TrafficMonitor's original READMEs are in [docs/upstream](docs/upstream/README_en-us.md).
+Full list: [THIRD-PARTY-NOTICES.txt](installer/THIRD-PARTY-NOTICES.txt).
 
 <br>
 
