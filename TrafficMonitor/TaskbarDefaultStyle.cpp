@@ -50,6 +50,7 @@ void CTaskbarDefaultStyle::LoadConfig()
             TaskBarStyleData vivid_style;
             GetVividStyle(light, vivid_style);
             ini.LoadTaskbarWndColors(L"taskbar_default_style", (key_name + L"text_color").c_str(), m_default_style[i].text_colors, GetVividTextColorString(light).c_str());
+            MigrateVividColors(m_default_style[i].text_colors);
             default_back_color = vivid_style.back_color;
             default_transparent_color = vivid_style.transparent_color;
             default_status_bar_color = vivid_style.status_bar_color;
@@ -108,6 +109,7 @@ void CTaskbarDefaultStyle::ApplyDefaultStyle(int index, TaskBarSettingData & dat
             return;
 
         data.text_colors = m_default_style[index].text_colors;
+        MigrateVividColors(data.text_colors);     //presets saved with the old Vivid palette
 		data.back_color = m_default_style[index].back_color;
 		data.transparent_color = m_default_style[index].transparent_color;
 		data.status_bar_color = m_default_style[index].status_bar_color;
@@ -162,13 +164,14 @@ COLORREF CTaskbarDefaultStyle::GetVividMetricColor(const CommonDisplayItem& item
 {
     //Text-safe palette: the light variant is used on light taskbars, the dark variant on dark ones
     //Upload/download keep the classic TrafficMonitor gold and orange-red (#FFC000 / #FF4200); darker on light taskbars
-    const COLORREF upload = light ? RGB(0xA1, 0x62, 0x07) : RGB(0xFF, 0xC0, 0x00);
-    const COLORREF download = light ? RGB(0xC4, 0x3C, 0x00) : RGB(0xFF, 0x42, 0x00);
+    //Refined v1.2 (Figma "refined accent/*"): softer, equally weighted accents that sit well on dark and light taskbars
+    const COLORREF upload = light ? RGB(0x94, 0x60, 0x00) : RGB(0xF2, 0xC1, 0x4E);
+    const COLORREF download = light ? RGB(0xB2, 0x47, 0x0F) : RGB(0xF4, 0x8A, 0x55);
     //Brand colours of the parts in this PC: AMD red (CPU), T-FORCE logo red (RAM), NVIDIA green (GPU); darker on light taskbars
-    const COLORREF cpu = light ? RGB(0xC0, 0x10, 0x1A) : RGB(0xED, 0x1C, 0x24);
-    const COLORREF memory = light ? RGB(0x1D, 0x4E, 0xD8) : RGB(0x3B, 0x82, 0xF6);     //blue (user choice), not T-FORCE red
+    const COLORREF cpu = light ? RGB(0xC4, 0x2B, 0x33) : RGB(0xF0, 0x64, 0x6C);
+    const COLORREF memory = light ? RGB(0x1F, 0x5F, 0xD6) : RGB(0x69, 0xA3, 0xF8);     //blue (user choice), not T-FORCE red
     const COLORREF temperature = light ? RGB(0xC2, 0x41, 0x0C) : RGB(0xFB, 0x92, 0x3C);
-    const COLORREF gpu = light ? RGB(0x4A, 0x78, 0x00) : RGB(0x76, 0xB9, 0x00);
+    const COLORREF gpu = light ? RGB(0x3F, 0x7A, 0x12) : RGB(0x9C, 0xCB, 0x52);
     const COLORREF disk = light ? RGB(0x0F, 0x76, 0x6E) : RGB(0x2D, 0xD4, 0xBF);
     if (item.IsPlugin())
         return cpu;
@@ -185,9 +188,80 @@ COLORREF CTaskbarDefaultStyle::GetVividMetricColor(const CommonDisplayItem& item
     }
 }
 
+// The Vivid palette before refined v1.2: configs saved with it are moved to the refined colours (MigrateVividColors)
+static COLORREF LegacyVividMetricColor(const CommonDisplayItem& item, bool light)
+{
+    const COLORREF cpu = light ? RGB(0xC0, 0x10, 0x1A) : RGB(0xED, 0x1C, 0x24);
+    if (item.IsPlugin())
+        return cpu;
+    switch (item.ItemType())
+    {
+    case TDI_UP: return light ? RGB(0xA1, 0x62, 0x07) : RGB(0xFF, 0xC0, 0x00);
+    case TDI_DOWN: case TDI_TOTAL_SPEED: case TDI_TODAY_TRAFFIC: return light ? RGB(0xC4, 0x3C, 0x00) : RGB(0xFF, 0x42, 0x00);
+    case TDI_CPU: case TDI_CPU_FREQ: return cpu;
+    case TDI_MEMORY: return light ? RGB(0x1D, 0x4E, 0xD8) : RGB(0x3B, 0x82, 0xF6);
+    case TDI_GPU_USAGE: return light ? RGB(0x4A, 0x78, 0x00) : RGB(0x76, 0xB9, 0x00);
+    case TDI_HDD_USAGE: return light ? RGB(0x0F, 0x76, 0x6E) : RGB(0x2D, 0xD4, 0xBF);
+    case TDI_CPU_TEMP: case TDI_GPU_TEMP: case TDI_HDD_TEMP: case TDI_MAIN_BOARD_TEMP: return light ? RGB(0xC2, 0x41, 0x0C) : RGB(0xFB, 0x92, 0x3C);
+    default: return cpu;
+    }
+}
+
+bool CTaskbarDefaultStyle::MigrateVividColors(std::map<CommonDisplayItem, TaskbarItemColor>& colors)
+{
+    //Only colours that are exactly the old preset change; anything the user picked stays
+    bool changed = false;
+    for (auto& entry : colors)
+    {
+        for (bool light : { false, true })
+        {
+            const COLORREF legacy_value = light ? RGB(0x16, 0x16, 0x1D) : RGB(0xFF, 0xFF, 0xFF);
+            if (entry.second.label != LegacyVividMetricColor(entry.first, light))
+                continue;
+            entry.second.label = GetVividLabelColor(entry.first, light);
+            if (entry.second.value == legacy_value)
+                entry.second.value = GetVividItemValueColor(entry.first, light);
+            changed = true;
+            break;
+        }
+    }
+    return changed;
+}
+
+COLORREF CTaskbarDefaultStyle::GetVividLabelColor(const CommonDisplayItem& item, bool light)
+{
+    //Refined Classic: the device labels keep their accent; the temperature labels under them are neutral (text/tertiary)
+    if (!item.IsPlugin())
+    {
+        switch (item.ItemType())
+        {
+        case TDI_CPU_TEMP: case TDI_GPU_TEMP: case TDI_HDD_TEMP: case TDI_MAIN_BOARD_TEMP:
+            return light ? RGB(0x86, 0x86, 0x86) : RGB(0x94, 0x94, 0x94);
+        default: break;
+        }
+    }
+    return GetVividMetricColor(item, light);
+}
+
+COLORREF CTaskbarDefaultStyle::GetVividItemValueColor(const CommonDisplayItem& item, bool light)
+{
+    //Refined Classic: temperatures in the secondary text colour, network speeds in their arrow colour
+    if (!item.IsPlugin())
+    {
+        switch (item.ItemType())
+        {
+        case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: return GetVividMetricColor(item, light);
+        case TDI_CPU_TEMP: case TDI_GPU_TEMP: case TDI_HDD_TEMP: case TDI_MAIN_BOARD_TEMP:
+            return light ? RGB(0x5F, 0x5F, 0x5F) : RGB(0xC8, 0xC8, 0xC8);
+        default: break;
+        }
+    }
+    return GetVividValueColor(light);
+}
+
 COLORREF CTaskbarDefaultStyle::GetVividValueColor(bool light)
 {
-    return light ? RGB(0x16, 0x16, 0x1D) : RGB(0xFF, 0xFF, 0xFF);
+    return light ? RGB(0x1A, 0x1A, 0x1A) : RGB(0xFF, 0xFF, 0xFF);
 }
 
 void CTaskbarDefaultStyle::GetVividStyle(bool light, TaskBarStyleData& data)
@@ -195,8 +269,8 @@ void CTaskbarDefaultStyle::GetVividStyle(bool light, TaskBarStyleData& data)
     data.text_colors.clear();
     for (const auto& item : theApp.m_plugins.AllDisplayItemsWithPlugins())
     {
-        data.text_colors[item].label = GetVividMetricColor(item, light);
-        data.text_colors[item].value = GetVividValueColor(light);
+        data.text_colors[item].label = GetVividLabelColor(item, light);
+        data.text_colors[item].value = GetVividItemValueColor(item, light);
     }
     //Transparent background (transparent colour == background colour). The colour is only the colour key of the
     //GDI renderer; it is close to the Windows taskbar colour so anti-aliased edges blend well.
@@ -221,9 +295,9 @@ std::wstring CTaskbarDefaultStyle::GetVividTextColorString(bool light)
     std::wstring str;
     for (const auto& item : theApp.m_plugins.AllDisplayItemsWithPlugins())
     {
-        str += std::to_wstring(GetVividMetricColor(item, light));
+        str += std::to_wstring(GetVividLabelColor(item, light));
         str += L',';
-        str += std::to_wstring(GetVividValueColor(light));
+        str += std::to_wstring(GetVividItemValueColor(item, light));
         str += L',';
     }
     return str;

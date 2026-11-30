@@ -15,15 +15,15 @@ namespace
 {
     // Sizes in logical pixels (96 DPI)
     // Tiles: compact cards (the owner found the first Tiles far too wide): a 16 px ring, tight padding, 3 px between tiles
-    constexpr float TILE_PAD_LEFT = 4.f, TILE_PAD_LEFT_TIGHT = 3.f;
-    constexpr float TILE_PAD_RIGHT = 5.f, TILE_PAD_RIGHT_TIGHT = 3.f;
-    constexpr float TILE_GAP = 3.f, TILE_GAP_TIGHT = 2.f;
+    constexpr float TILE_PAD_LEFT = 3.f, TILE_PAD_LEFT_TIGHT = 3.f;
+    constexpr float TILE_PAD_RIGHT = 4.f, TILE_PAD_RIGHT_TIGHT = 3.f;
+    constexpr float TILE_GAP = 2.5f, TILE_GAP_TIGHT = 2.f;
     constexpr float TILE_RADIUS = 6.f;
     constexpr float TILE_INSET = 1.f;                   // tiles and the capsule are the window height minus 2 px
     constexpr float TILE_RING_DIAMETER = 16.f;
-    constexpr float TILE_RING_GAP = 4.f, TILE_RING_GAP_TIGHT = 3.f;
-    constexpr float RINGS_RING_DIAMETER = 29.f;
-    constexpr float RING_STROKE = 2.5f;
+    constexpr float TILE_RING_GAP = 2.5f, TILE_RING_GAP_TIGHT = 3.f;
+    constexpr float RINGS_RING_DIAMETER = 25.f;           // refined v1.2: 25 px, 2.4 px stroke
+    constexpr float RING_STROKE = 2.4f;
     constexpr float RING_GAP = 5.f, RING_GAP_TIGHT = 3.f;
     constexpr float RINGS_GAP = 6.f, RINGS_GAP_TIGHT = 6.f;           // between groups: the owner's preferred compact spacing
     constexpr float RINGS_RING_GAP = 6.f, RINGS_RING_GAP_TIGHT = 4.f; // ring to its text (Figma "Premium pass v1.2": 6)
@@ -53,9 +53,10 @@ namespace
     constexpr double NET_RING_DEFAULT_FULL = 125.0 * 1000.0 * 1000.0;  // bytes/s (1 Gbit/s)
 
     // Font sizes relative to the taskbar font
-    constexpr float SMALL_TEXT_RATIO = 0.8125f;         // 9 pt -> about 7.3 pt
-    constexpr float SECONDARY_TEXT_RATIO = 0.9f;        // temperatures: 9 pt -> about 8.1 pt, a little larger than units/labels
-    constexpr float RING_TEXT_RATIO = 8.5f / 9.f;       // 9 pt -> 8.5 pt
+    constexpr float SMALL_TEXT_RATIO = 0.8125f;         // labels: 9 pt -> about 7.3 pt
+    constexpr float UNIT_TEXT_RATIO = 0.74f;            // units (refined v1.2: 8.5 beside an 11.5 value)
+    constexpr float SECONDARY_TEXT_RATIO = 0.87f;        // temperatures: 9 pt -> about 8.1 pt, a little larger than units/labels
+    constexpr float RING_TEXT_RATIO = 0.83f;            // the number inside a Rings ring (9.5 beside an 11.5 value)
     constexpr float LINE_GAP_RATIO = 0.375f;            // gap between the two lines, relative to the primary size
     constexpr float MAX_EM_RATIO = 0.42f;               // two lines must fit in the window height
 
@@ -73,7 +74,7 @@ namespace
     constexpr BYTE RING_TRACK_ALPHA = 64;               // 25 %
     constexpr BYTE CAPSULE_FILL_ALPHA_DARK = 15;        // white 6 %
     constexpr BYTE CAPSULE_FILL_ALPHA_LIGHT = 13;       // black 5 %
-    constexpr BYTE CAPSULE_LINE_ALPHA = 36;             // 14 %
+    constexpr BYTE CAPSULE_LINE_ALPHA_DARK = 20, CAPSULE_LINE_ALPHA_LIGHT = 15;     // effect/hairline: 8 % / 6 %
     //The tile sparkline lies under the speed text: a soft area only. An outline (even a faint one) cut through the
     //digits and made them harder to read, so it has none here.
     constexpr BYTE TILE_SPARK_FILL_DARK = 26, TILE_SPARK_FILL_LIGHT = 24;
@@ -85,23 +86,24 @@ namespace
 
     // Cell styles (Bars, Sparkline, Minimal, Gauge, Meter, Columns), logical px at 96 DPI
     constexpr float LARGE_TEXT_RATIO = 13.f / 12.f;     // Minimal: 13 px values beside a 12 px taskbar font
-    constexpr float GAUGE_TEXT_RATIO = 11.f / 12.f;     // Gauge: 11 px value inside the half circle
+    constexpr float GAUGE_TEXT_RATIO = 0.73f;           // Gauge: the value centred in the arc (8.4 beside an 11.5 value)
+    constexpr float GAUGE_UNIT_RATIO = 0.69f;           // Gauge: its unit, relative to the gauge value
     // Bars: two rows per device, as narrow as Classic: the small label and the value on the first row; the level bar on
     // the second, with the temperature right-aligned beside it (no temperature: the bar spans the cell)
     constexpr float BARS_MIN_WIDTH = 44.f;              // the cell (and its bar) at least this wide
-    constexpr float BARS_GAP = 10.f, BARS_GAP_TIGHT = 6.f;
-    constexpr float BARS_BAR_HEIGHT = 4.f;
+    constexpr float BARS_GAP = 8.f, BARS_GAP_TIGHT = 6.f;
+    constexpr float BARS_BAR_HEIGHT = 3.f;
     constexpr float BARS_BAR_GAP = 7.f;                 // no second row: text baseline to the top of the bar
     constexpr float BARS_SPLIT_GAP = 4.f;               // at least, between the label and the value
     constexpr float BARS_TEMP_GAP = 4.f;                // between the bar and the temperature
-    constexpr float BARS_MIN_BAR = 22.f;                // the bar beside a temperature is at least this long
+    constexpr float BARS_MIN_BAR = 20.f;                // the bar beside a temperature is at least this long
     // Sparkline: small label over the value, beside a 24 x 20 box with the last 60 seconds
-    constexpr float SPARK_BOX_WIDTH = 24.f, SPARK_BOX_WIDTH_TIGHT = 20.f, SPARK_BOX_HEIGHT = 20.f, SPARK_BOX_RADIUS = 3.f;
-    constexpr float SPARK_TEXT_GAP = 4.f, SPARK_TEXT_GAP_TIGHT = 3.f;
+    constexpr float SPARK_BOX_WIDTH = 23.f, SPARK_BOX_WIDTH_TIGHT = 20.f, SPARK_BOX_HEIGHT = 18.f, SPARK_BOX_RADIUS = 3.f;
+    constexpr float SPARK_TEXT_GAP = 6.f, SPARK_TEXT_GAP_TIGHT = 3.f;
     constexpr float SPARK_GAP = 8.f, SPARK_GAP_TIGHT = 5.f;
-    constexpr float SPARK_STROKE = 1.5f;
-    constexpr BYTE SPARK_BOX_ALPHA = 20;                // 8 %
-    constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 %
+    constexpr float SPARK_STROKE = 1.4f;
+    constexpr BYTE SPARK_BOX_ALPHA = 0;                 // refined: no box, the area alone
+    constexpr BYTE SPARK_AREA_ALPHA = 51;               // 20 %
     constexpr float SPARK_MIN_SCALE = 10.f;             // the graph's top: max(10, peak x 1.3)
     constexpr float SPARK_HEADROOM = 1.3f;
     // Minimal: two lines per device like Classic (the value over the temperature), a small colour dot before them; the
@@ -110,24 +112,49 @@ namespace
     constexpr float MINIMAL_DOT_GAP = 4.f, MINIMAL_DOT_GAP_TIGHT = 3.f;
     constexpr float MINIMAL_GAP = 12.f, MINIMAL_GAP_TIGHT = 7.f;
     // Gauge: a 40 px half circle, the value inside its bottom, the label under it
-    constexpr float GAUGE_WIDTH = 40.f, GAUGE_WIDTH_TIGHT = 36.f, GAUGE_STROKE = 3.5f;
-    constexpr float GAUGE_LABEL_GAP = 6.f;              // the gauge's base line to the label's cap height
-    constexpr float GAUGE_LABEL_GAP_MIN = 3.f;          // a low window: the gap shrinks to this first, then the gauge
+    constexpr float GAUGE_WIDTH = 33.f, GAUGE_WIDTH_TIGHT = 30.f, GAUGE_STROKE = 2.6f;
+    constexpr float GAUGE_OVERSWEEP = 0.42f;            // radians below the horizontal at each end (sweep = pi + 2 x this)
+    constexpr float GAUGE_LABEL_GAP = 1.f;              // the gauge's base line to the label's cap height
+    constexpr float GAUGE_LABEL_GAP_MIN = 0.f;          // a low window: the gap shrinks to this first, then the gauge
     constexpr float GAUGE_TEXT_FIT = 0.84f;             // the value: at most this share of the inner diameter wide
     constexpr float GAUGE_GAP = 12.f, GAUGE_GAP_TIGHT = 6.f;
     // Meter: label and value over a 10-segment level meter
-    constexpr int METER_SEGMENTS = 10;
-    constexpr float METER_SEGMENT_WIDTH = 3.f, METER_SEGMENT_HEIGHT = 10.f, METER_SEGMENT_RADIUS = 1.f;
-    constexpr float METER_SEGMENT_GAP = 2.f, METER_SEGMENT_GAP_TIGHT = 1.f;
-    constexpr float METER_ROW_GAP = 6.f;                // text baseline to the top of the segments
+    constexpr int METER_SEGMENTS = 8;                   // refined: 8 segments spanning the label + value row
+    constexpr float METER_SEGMENT_WIDTH = 4.5f, METER_SEGMENT_HEIGHT = 8.f, METER_SEGMENT_RADIUS = 1.f;
+    constexpr float METER_SEGMENT_GAP = 1.5f, METER_SEGMENT_GAP_TIGHT = 1.f;
+    constexpr float METER_ROW_GAP = 4.f;                // text baseline to the top of the segments
     constexpr float METER_LABEL_GAP = 5.f;
     constexpr float METER_GAP = 14.f, METER_GAP_TIGHT = 7.f;
     // Columns: a 5 x 28 vertical track filled from the bottom, beside label / value / temperature
-    constexpr float COLUMN_TRACK_WIDTH = 5.f, COLUMN_TRACK_HEIGHT = 28.f;
-    constexpr float COLUMN_TEXT_GAP = 6.f, COLUMN_TEXT_GAP_TIGHT = 4.f;
-    constexpr float COLUMN_LINE_GAP_1 = 4.f;            // label baseline to the value's cap height
+    constexpr float COLUMN_TRACK_WIDTH = 4.f, COLUMN_TRACK_HEIGHT = 26.f;
+    constexpr float COLUMN_TEXT_GAP = 5.f, COLUMN_TEXT_GAP_TIGHT = 4.f;
+    constexpr float COLUMN_LINE_GAP_1 = 4.f;            // label + temperature baseline to the value's cap height
+    constexpr float COLUMN_TEMP_GAP = 3.5f;              // between the label and the temperature beside it
     constexpr float COLUMN_LINE_GAP_2 = 3.f;            // value baseline to the temperature's cap height
-    constexpr float COLUMN_GAP = 12.f, COLUMN_GAP_TIGHT = 6.f;
+    constexpr float COLUMN_GAP = 9.f, COLUMN_GAP_TIGHT = 6.f;
+    // Refined v1.2 neutrals (Figma "CheckIT" variables), flattened over the Windows 11 taskbar (#1C1C1C / #F3F3F3):
+    // text/secondary, text/tertiary (white 53 % / black 45 %), state/warn, state/critical, effect/track (white 12 % / black 10 %)
+    COLORREF RefinedSecondaryText(bool light) { return light ? RGB(0x5F, 0x5F, 0x5F) : RGB(0xC8, 0xC8, 0xC8); }
+    COLORREF RefinedWarn(bool light) { return light ? RGB(0x9D, 0x5D, 0x00) : RGB(0xFF, 0xC8, 0x3D); }
+    COLORREF RefinedCritical(bool light) { return light ? RGB(0xC4, 0x2B, 0x1C) : RGB(0xFF, 0x6B, 0x6B); }
+    COLORREF RefinedNeutral(bool light) { return light ? RGB(0, 0, 0) : RGB(0xFF, 0xFF, 0xFF); }
+    BYTE RefinedTrackAlpha(bool light) { return light ? 26 : 31; }             // 10 % / 12 %
+    BYTE RefinedSubtleFillAlpha(bool light) { return light ? 10 : 15; }        // 4 % / 6 %
+    BYTE RefinedHairlineAlpha(bool light) { return light ? 15 : 20; }          // 6 % / 8 %
+    // Alerts colour only the number: usage warn >= 75 %, critical >= 90 %; temperature warn >= 80 C, critical >= 90 C
+    COLORREF UsageAlert(int usage, COLORREF normal, bool light)
+    {
+        if (usage >= 90) return RefinedCritical(light);
+        if (usage >= 75) return RefinedWarn(light);
+        return normal;
+    }
+    COLORREF TemperatureAlert(float temperature, COLORREF normal, bool light)
+    {
+        if (temperature >= 90.f) return RefinedCritical(light);
+        if (temperature >= 80.f) return RefinedWarn(light);
+        return normal;
+    }
+
     bool IsUsageItem(DisplayItem item)
     {
         return item == TDI_CPU || item == TDI_MEMORY || item == TDI_GPU_USAGE || item == TDI_HDD_USAGE;
@@ -231,15 +258,15 @@ namespace
         }
         const double base = (cfg.unit_byte ? 1024.0 : 1000.0);     //the multiples CCommon::DataSizeToString uses
         bool rolled = false;
-        while (value >= 999.95 && prefix[1] != L'\0')
+        while (value >= 999.5 && prefix[1] != L'\0')
         {
             value /= base;
             prefix++;
             rolled = true;
         }
         wchar_t buff[32];
-        //Two decimals below 100 ("1.56", "26.30"), one from 100 up ("136.6"): always 4 significant digits, like classic TrafficMonitor
-        swprintf_s(buff, (value < 99.995 ? L"%.2f" : L"%.1f"), value);
+        //Refined v1.2: three significant digits ("2.69", "37.7", "377")
+        swprintf_s(buff, (value < 9.995 ? L"%.2f" : (value < 99.95 ? L"%.1f" : L"%.0f")), value);
         number = buff;
         unit.clear();
         if (unit_shown)
@@ -248,6 +275,39 @@ namespace
             unit = SpeedUnitPattern();
         if (!unit.empty())
             unit[0] = *prefix;
+    }
+
+    // Automatic speed unit: the number straight from the byte count (the app's text may carry fewer decimals, e.g. the
+    // short mode's "2.7"), three significant digits, the prefix rolling over at 999.5. The unit keeps the app's spelling
+    // ("MB/s", "M/s", "Mb/s"); only its prefix letter follows the value. A hidden or fixed unit is left alone.
+    void SpeedFromBytes(unsigned long long bytes, std::wstring& number, std::wstring& unit)
+    {
+        const PublicSettingData& cfg = theApp.m_taskbar_data;
+        if (cfg.speed_unit != SpeedUnit::AUTO || unit.empty() || std::wcschr(L"KMGT", unit[0]) == nullptr)
+            return;
+        static const wchar_t PREFIXES[] = L"KMGT";
+        const double base = (cfg.unit_byte ? 1024.0 : 1000.0);
+        double value = static_cast<double>(bytes) * (cfg.unit_byte ? 1.0 : 8.0) / base;
+        int prefix = 0;
+        while (value >= 999.5 && prefix < 3)
+        {
+            value /= base;
+            prefix++;
+        }
+        wchar_t buff[32];
+        swprintf_s(buff, (value < 9.995 ? L"%.2f" : (value < 99.95 ? L"%.1f" : L"%.0f")), value);
+        number = buff;
+        unit[0] = PREFIXES[prefix];
+    }
+
+    unsigned long long SpeedBytes(DisplayItem item)
+    {
+        switch (item)
+        {
+        case TDI_UP: return theApp.m_out_speed;
+        case TDI_DOWN: return theApp.m_in_speed;
+        default: return theApp.m_in_speed + theApp.m_out_speed;
+        }
     }
 
     IDWriteTypography* GetTabularTypography()
@@ -512,7 +572,7 @@ void CTaskBarModernLayout::InitBuiltinGroup(Group& group) const
     //A group whose usage item is hidden uses its first shown item as the primary (e.g. the temperature)
     group.ring = IsUsageItem(group.items.front());
     //Rings: the mainboard gets a ring as well (a temperature gauge), so it is drawn like the other devices
-    if (!group.ring && kind == GroupKind::BOARD && m_settings.style == TASKBAR_STYLE_RINGS)
+    if (!group.ring && kind == GroupKind::BOARD && (m_settings.style == TASKBAR_STYLE_RINGS || m_settings.style == TASKBAR_STYLE_TILES))
         group.ring = group.temp_ring = true;
     //Rings: the network gets a speed ring (upload and download arcs), nothing inside it
     if (kind == GroupKind::NET && m_settings.style == TASKBAR_STYLE_RINGS)
@@ -1117,7 +1177,7 @@ void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line&
         //A primary temperature takes the temperature scale colour
         COLORREF color = GetValueColor();
         if (IsTemperatureItem(item) && GetTemperatureValue(item) > 0.f && IsReactive(group))
-            color = GetTemperatureColor(GetTemperatureValue(item));
+            color = TemperatureAlert(GetTemperatureValue(item), color, m_settings.light);
         line.runs.push_back({ text, ROLE_VALUE, color, item });
         return;
     }
@@ -1133,7 +1193,10 @@ void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line&
         number = SampleNumber(number, ROLE_VALUE);
         unit = WidestUnit(unit, ROLE_UNIT);
     }
-    line.runs.push_back({ number, ROLE_VALUE, GetValueColor(), item });
+    COLORREF number_color = GetValueColor();
+    if (!sample && IsUsageItem(item) && IsReactive(group))
+        number_color = UsageAlert(GetUsageValue(item), number_color, m_settings.light);
+    line.runs.push_back({ number, ROLE_VALUE, number_color, item });
     if (!unit.empty())
         line.runs.push_back({ unit, ROLE_UNIT, GetUnitColor(), item, UNIT_GAP * m_sp.scale });
 }
@@ -1183,7 +1246,7 @@ void CTaskBarModernLayout::AddSecondaryRuns(const Group& group, size_t first, bo
         if (!line.runs.empty())
             line.runs.push_back({ L" · ", ROLE_SECONDARY, GetUnitColor() });
         const float temperature = theApp.m_memory_temperature;
-        line.runs.push_back({ GetTemperatureText(temperature, sample), ROLE_SECONDARY, IsReactive(group) ? GetTemperatureColor(temperature) : GetUnitColor(), TDI_MEMORY });
+        line.runs.push_back({ GetTemperatureText(temperature, sample), ROLE_SECONDARY, IsReactive(group) ? GetTemperatureColor(temperature) : RefinedSecondaryText(m_settings.light), TDI_MEMORY });
     }
 }
 
@@ -1197,16 +1260,23 @@ void CTaskBarModernLayout::AddNetRuns(DisplayItem item, bool sample, Line& line)
     line.runs.push_back({ arrow, (item == TDI_UP || item == TDI_DOWN) ? ROLE_UNIT : ROLE_VALUE, net_color, item });
     CommonDisplayItem display_item{ item };
     std::wstring number, unit;
-    SplitValue(sample ? display_item.GetItemValueSampleText(false) : display_item.GetItemValueText(false), number, unit);
     if (sample)
     {
-        number = SampleNumber(number, ROLE_VALUE);
-        unit = WidestUnit(unit, ROLE_UNIT);
+        //Three significant digits: "9.99" is the widest number; the unit as wide as its widest prefix
+        std::wstring sample_number;
+        SplitValue(display_item.GetItemValueSampleText(false), sample_number, unit);
+        number = SampleNumber(L"9.99", ROLE_VALUE);
+        unit = unit.empty() ? std::wstring{} : WidestUnit(unit, ROLE_UNIT);
+    }
+    else
+    {
+        CompactSpeed(display_item.GetItemValueText(false), number, unit);
+        SpeedFromBytes(SpeedBytes(item), number, unit);
     }
     line.right_from = line.runs.size();
     line.runs.push_back({ number, ROLE_VALUE, net_color, item });
     if (!unit.empty())
-        line.runs.push_back({ unit, ROLE_UNIT, net_color, item, NET_UNIT_GAP * m_sp.scale });
+        line.runs.push_back({ unit, ROLE_UNIT, GetUnitColor(), item, NET_UNIT_GAP * m_sp.scale });     //refined: the number in the arrow colour, the unit neutral
 }
 
 void CTaskBarModernLayout::AddNetRingRuns(DisplayItem item, bool sample, Line& line) const
@@ -1215,7 +1285,7 @@ void CTaskBarModernLayout::AddNetRingRuns(DisplayItem item, bool sample, Line& l
     //then the full unit ("MB/s", "Kb/s", "M/s") in the upload/download colour, left-aligned in a column as wide as the
     //widest unit of the settings. The direction marks are drawn inside the ring (DrawNetRing).
     const COLORREF net_color = GetNetColor(item);
-    const std::wstring widest_number = SampleNumber(L"99.99", ROLE_VALUE);     //as wide as "999.9" (tabular digits)
+    const std::wstring widest_number = SampleNumber(L"9.99", ROLE_VALUE);      //three significant digits: "9.99" is the widest
     std::wstring number, unit;
     if (sample)
     {
@@ -1237,13 +1307,14 @@ void CTaskBarModernLayout::AddNetRingRuns(DisplayItem item, bool sample, Line& l
     else
     {
         CompactSpeed(CommonDisplayItem{ item }.GetItemValueText(false), number, unit);
+        SpeedFromBytes(SpeedBytes(item), number, unit);
     }
     //The number in its ring colour (upload gold, download orange-red), like the unit
     Run number_run{ number, ROLE_VALUE, net_color, item };
     number_run.box = MeasureText(ROLE_VALUE, widest_number);
     line.runs.push_back(number_run);
     if (!unit.empty())
-        line.runs.push_back({ unit, ROLE_UNIT, net_color, item, MeasureText(ROLE_VALUE, L" ") });
+        line.runs.push_back({ unit, ROLE_UNIT, GetUnitColor(), item, MeasureText(ROLE_VALUE, L" ") });
 }
 
 COLORREF CTaskBarModernLayout::GetNetColor(DisplayItem item) const
@@ -1384,7 +1455,7 @@ int CTaskBarModernLayout::BuildLines(const Group& group, bool sample, Line lines
         std::wstring text = (live.valid2 ? live.text2 : std::wstring(L"--"));
         if (sample)
             text = SampleNumber(live.valid2 ? live.text2 : std::wstring(L"000"), ROLE_SECONDARY);
-        COLORREF color = GetUnitColor();
+        COLORREF color = RefinedSecondaryText(m_settings.light);
         if (live.valid2 && live.type2 == RingSensorKind::Temperature && IsReactive(group))
             color = GetTemperatureColor(live.value2);
         line.runs.push_back({ text, ROLE_SECONDARY, color, primary });
@@ -1488,7 +1559,7 @@ COLORREF CTaskBarModernLayout::GetAccentColor(GroupKind kind) const
     case GroupKind::GPU: return GetItemColor(TDI_GPU_USAGE);
     case GroupKind::RAM: return GetItemColor(TDI_MEMORY);
     case GroupKind::DISK: return GetItemColor(TDI_HDD_USAGE);
-    case GroupKind::BOARD: return GetHeatRingColor(theApp.m_main_board_temperature);     //no brand colour: its temperature
+    case GroupKind::BOARD: return GetBoardColor();      //refined: graphics keep the device colour; alerts colour the number only
     case GroupKind::TODAY: return GetItemColor(TDI_TODAY_TRAFFIC);
     default: return GetItemColor(TDI_DOWN);
     }
@@ -1521,8 +1592,7 @@ COLORREF CTaskBarModernLayout::GetAccentColor(const Group& group) const
     if (cfg == nullptr)
         return GetAccentColor(group.kind);
     if (group.kind == GroupKind::BOARD && cfg->reactive && !group.primary_sensor)
-        return (cfg->custom_color && theApp.m_main_board_temperature < 65.f) ? ReadableColor(cfg->color, m_settings.light, GRAPHIC_CONTRAST)
-            : GetHeatRingColor(theApp.m_main_board_temperature);
+        return cfg->custom_color ? ReadableColor(cfg->color, m_settings.light, GRAPHIC_CONTRAST) : GetBoardColor();
     return GetDeviceColor(group);
 }
 
@@ -1532,16 +1602,16 @@ COLORREF CTaskBarModernLayout::GetCustomValueColor(const Group& group, const Rin
     if (!value.valid || !IsReactive(group))
         return GetValueColor();
     if (value.type == RingSensorKind::Temperature)
-        return GetTemperatureColor(value.value);
+        return TemperatureAlert(value.value, GetValueColor(), m_settings.light);
     if (IsLoadLike(value.type))
-        return group.kind == GroupKind::RAM ? GetRamUsageColor(static_cast<int>(value.value)) : GetUsageColor(static_cast<int>(value.value));
+        return UsageAlert(static_cast<int>(value.value), GetValueColor(), m_settings.light);
     return GetValueColor();
 }
 
 COLORREF CTaskBarModernLayout::GetSecondaryColor(const Group& group, DisplayItem item) const
 {
     if (!IsReactive(group))
-        return GetUnitColor();
+        return RefinedSecondaryText(m_settings.light);
     return GetSecondaryColor(item);
 }
 
@@ -1550,29 +1620,21 @@ COLORREF CTaskBarModernLayout::GetSecondaryColor(DisplayItem item) const
     //Temperatures by heat band; other secondary values (frequency) in the neutral grey
     if (IsTemperatureItem(item))
         return GetTemperatureColor(GetTemperatureValue(item));
-    return GetUnitColor();
+    return RefinedSecondaryText(m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::GetLabelColor(const Group& group) const
 {
-    //Group labels carry a soft tint of the device colour: CPU red, GPU green, RAM blue, MB violet.
-    //Dark taskbar: the colour lifted towards white (pastel); light taskbar: the darker, text-safe colour itself
-    COLORREF accent{};
-    const RingGroupConfig* cfg = GetConfig(group);
-    if ((cfg != nullptr && cfg->custom_color) || group.custom)
-        return ReadableColor(LabelTint(GetDeviceColor(group), m_settings.light), m_settings.light, TEXT_CONTRAST);
-    switch (group.kind)
+    //Refined v1.2: the accent lives on the graphic only; labels are neutral. Rings: the label is the line's main text
+    //(primary); Bars, Sparkline, Meter: secondary; small labels under or beside a value (Tiles, Capsule, Gauge,
+    //Columns): tertiary.
+    (void)group;
+    switch (m_settings.style)
     {
-    case GroupKind::CPU: case GroupKind::GPU: case GroupKind::RAM: case GroupKind::DISK:
-        accent = GetAccentColor(group.kind);
-        break;
-    case GroupKind::BOARD:
-        accent = GetBoardColor();
-        break;
-    default:
-        return m_settings.light ? RGB(0x2A, 0x2A, 0x33) : RGB(0xE8, 0xEA, 0xF0);
+    case TASKBAR_STYLE_RINGS: return GetValueColor();
+    case TASKBAR_STYLE_BARS: case TASKBAR_STYLE_SPARKLINE: case TASKBAR_STYLE_METER: return RefinedSecondaryText(m_settings.light);
+    default: return GetUnitColor();
     }
-    return LabelTint(accent, m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::LabelTint(COLORREF accent, bool light)
@@ -1685,7 +1747,7 @@ COLORREF CTaskBarModernLayout::GetBoardColor() const
 
 COLORREF CTaskBarModernLayout::BoardColor(bool light)
 {
-    return light ? RGB(0x6D, 0x28, 0xD9) : RGB(0xA7, 0x8B, 0xFA);
+    return light ? RGB(0x6B, 0x3F, 0xD1) : RGB(0xB0, 0x9D, 0xFB);     //refined accent/mb
 }
 
 namespace
@@ -1737,7 +1799,10 @@ namespace
 
 COLORREF CTaskBarModernLayout::GetTemperatureColor(float temperature) const
 {
-    return TemperatureColor(temperature, m_settings.light);
+    //Taskbar (refined): secondary text, warn / critical colours from 80 / 90 C (the flyouts keep the full heat scale)
+    if (temperature <= 0.f)
+        return GetUnitColor();      //no reading
+    return TemperatureAlert(static_cast<float>(static_cast<int>(temperature)), RefinedSecondaryText(m_settings.light), m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::TemperatureColor(float temperature, bool light)
@@ -1749,7 +1814,8 @@ COLORREF CTaskBarModernLayout::TemperatureColor(float temperature, bool light)
 
 COLORREF CTaskBarModernLayout::GetUsageColor(int usage) const
 {
-    return UsageColor(usage, m_settings.light);
+    //Taskbar (refined): the value colour, warn / critical from 75 / 90 %
+    return UsageAlert(usage, GetValueColor(), m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::UsageColor(int usage, bool light)
@@ -1761,7 +1827,7 @@ COLORREF CTaskBarModernLayout::UsageColor(int usage, bool light)
 
 COLORREF CTaskBarModernLayout::GetRamUsageColor(int usage) const
 {
-    return RamUsageColor(usage, m_settings.light);
+    return UsageAlert(usage, GetValueColor(), m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::RamUsageColor(int usage, bool light)
@@ -1773,7 +1839,8 @@ COLORREF CTaskBarModernLayout::RamUsageColor(int usage, bool light)
 
 COLORREF CTaskBarModernLayout::GetHeatRingColor(float temperature) const
 {
-    return HeatRingColor(temperature, m_settings.light);
+    (void)temperature;
+    return GetBoardColor();     //refined: the ring keeps the device colour; the number shows the alert
 }
 
 COLORREF CTaskBarModernLayout::HeatRingColor(float temperature, bool light)
@@ -1796,7 +1863,7 @@ COLORREF CTaskBarModernLayout::GetUnitColor() const
 
 COLORREF CTaskBarModernLayout::UnitColor(bool light)
 {
-    return light ? RGB(0x52, 0x52, 0x5B) : RGB(0xB4, 0xB9, 0xC6);
+    return light ? RGB(0x86, 0x86, 0x86) : RGB(0x94, 0x94, 0x94);     //text/tertiary over the taskbar
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1822,17 +1889,19 @@ bool CTaskBarModernLayout::EnsureTextFormats()
     const CString family_name = ResolveFamilyName(font_name);
     const float small_em = em * SMALL_TEXT_RATIO;
     m_role_em[ROLE_VALUE] = em;
-    m_role_em[ROLE_UNIT] = small_em;
+    m_role_em[ROLE_UNIT] = em * UNIT_TEXT_RATIO;
     m_role_em[ROLE_SECONDARY] = em * SECONDARY_TEXT_RATIO;
     m_role_em[ROLE_LABEL_SMALL] = small_em;
     m_role_em[ROLE_RING] = em * RING_TEXT_RATIO;
     m_role_em[ROLE_LARGE] = em * LARGE_TEXT_RATIO;
     m_role_em[ROLE_LARGE_SECONDARY] = em * LARGE_TEXT_RATIO;
     m_role_em[ROLE_GAUGE] = em * GAUGE_TEXT_RATIO;
-    m_role_em[ROLE_SMALL_SECONDARY] = small_em;
+    m_role_em[ROLE_SMALL_SECONDARY] = em * SECONDARY_TEXT_RATIO;     //Columns: the temperature beside the label
+    m_role_em[ROLE_GAUGE_UNIT] = em * GAUGE_TEXT_RATIO * GAUGE_UNIT_RATIO;
+    m_role_em[ROLE_LABEL_TINY] = em * UNIT_TEXT_RATIO;
     auto weight_of = [](int role)
     {
-        return (role == ROLE_UNIT || role == ROLE_SECONDARY || role == ROLE_LARGE_SECONDARY || role == ROLE_SMALL_SECONDARY)
+        return (role == ROLE_UNIT || role == ROLE_SECONDARY || role == ROLE_LARGE_SECONDARY || role == ROLE_SMALL_SECONDARY || role == ROLE_GAUGE_UNIT)
             ? DWRITE_FONT_WEIGHT_NORMAL : DWRITE_FONT_WEIGHT_SEMI_BOLD;
     };
     auto create_format = [&](int role, float size) -> bool
@@ -1903,7 +1972,7 @@ const CTaskBarModernLayout::TextEntry* CTaskBarModernLayout::GetText(TextRole ro
     TextEntry entry;
     if (FAILED(factory->CreateTextLayout(text.c_str(), length, m_formats[role].Get(), 8192.f, 1024.f, &entry.layout)))
         return nullptr;
-    if (length > 0 && role != ROLE_UNIT && role != ROLE_LABEL_SMALL)
+    if (length > 0 && role != ROLE_UNIT && role != ROLE_LABEL_SMALL && role != ROLE_GAUGE_UNIT && role != ROLE_LABEL_TINY)
     {
         //Tabular figures: values do not jitter as they change (the widths above are measured the same way)
         IDWriteTypography* typography = GetTabularTypography();
@@ -2140,7 +2209,7 @@ void CTaskBarModernLayout::DrawRing(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
     dc->GetTransform(&base);
     dc->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale) * D2D1::Matrix3x2F::Translation(group.ring_cx, group.ring_cy) * D2D1::Matrix3x2F::ReinterpretBaseType(&base)[0]);
     const D2D1_ELLIPSE circle = D2D1::Ellipse(D2D1::Point2F(0.f, 0.f), radius, radius);
-    dc->DrawEllipse(circle, drawer.GetSolidBrush(color, RING_TRACK_ALPHA), stroke);
+    dc->DrawEllipse(circle, drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)), stroke);     //refined: a neutral track
     if (percent >= 100)
     {
         dc->DrawEllipse(circle, drawer.GetSolidBrush(color, 255), stroke);
@@ -2207,7 +2276,9 @@ void CTaskBarModernLayout::DrawRingIcon(ID2D1DeviceContext* dc, CTaskBarDlgDrawC
     if (icon <= ICON_NONE || icon >= ICON_COUNT || !m_icon_stroke[icon])
         return;
     const float inner_diameter = m_sp.ring_diameter - 2.f * m_sp.ring_stroke;
-    const float scale = inner_diameter * RING_ICON_RATIO / ICON_SIZE;
+    //Tiles: the small ring holds its icon a little larger (9 px in a 16 px ring)
+    const float ratio = (m_settings.style == TASKBAR_STYLE_TILES ? 0.8f : RING_ICON_RATIO);
+    const float scale = inner_diameter * ratio / ICON_SIZE;
     if (scale <= 0.f)
         return;
     //Optical centre of the icon: the thermometer runs from y 1.25 (stem top) to 14.25 (bulb bottom)
@@ -2251,8 +2322,6 @@ void CTaskBarModernLayout::DrawLineAt(ID2D1DeviceContext* dc, CTaskBarDlgDrawCom
     float right_width = 0.f;
     for (size_t i = line.right_from; i < line.runs.size(); i++)
         right_width += line.runs[i].gap_before + MeasureRun(line.runs[i]);
-    const bool tiles = (m_settings.style == TASKBAR_STYLE_TILES);
-    const COLORREF tile_accent = tiles ? GetAccentColor(group) : 0;
     float x = text_x;
     for (size_t i = 0; i < line.runs.size(); i++)
     {
@@ -2264,12 +2333,7 @@ void CTaskBarModernLayout::DrawLineAt(ID2D1DeviceContext* dc, CTaskBarDlgDrawCom
         if (entry == nullptr)
             continue;
         const float box_offset = (std::max)(0.f, run.box - entry->width);      //right-aligned in its box
-        COLORREF draw_color = run.color;
-        if (tiles)
-        {
-            const float target_ratio = (run.role == ROLE_LABEL_SMALL) ? 3.05f : 4.55f;
-            draw_color = EnsureTileContrast(group, tile_accent, draw_color, target_ratio);
-        }
+        const COLORREF draw_color = run.color;
         dc->DrawTextLayout(D2D1::Point2F(x + box_offset, baseline - entry->baseline), entry->layout.Get(), drawer.GetSolidBrush(draw_color, 255));
         x += box_offset + entry->width;
     }
@@ -2298,13 +2362,14 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
         const float radius = (pill.bottom - pill.top) / 2.f;
         const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(pill, radius, radius);
         dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(base, light ? CAPSULE_FILL_ALPHA_LIGHT : CAPSULE_FILL_ALPHA_DARK));
-        dc->DrawRoundedRectangle(rounded, drawer.GetSolidBrush(base, CAPSULE_LINE_ALPHA), border);
+        const BYTE line_alpha = light ? CAPSULE_LINE_ALPHA_LIGHT : CAPSULE_LINE_ALPHA_DARK;
+        dc->DrawRoundedRectangle(rounded, drawer.GetSolidBrush(base, line_alpha), border);
         const float divider_half = std::round(height * 0.3f);
         for (size_t i = 1; i < m_groups.size(); i++)
         {
             const float x = std::floor((m_groups[i - 1].right + m_groups[i].left - m_sp.divider_width) / 2.f);
             const D2D1_RECT_F divider{ x, std::round(height / 2.f) - divider_half, x + m_sp.divider_width, std::round(height / 2.f) + divider_half };
-            dc->FillRectangle(divider, drawer.GetSolidBrush(base, CAPSULE_LINE_ALPHA));
+            dc->FillRectangle(divider, drawer.GetSolidBrush(base, line_alpha));
         }
     }
 
@@ -2323,9 +2388,8 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
         {
             const D2D1_RECT_F tile{ group.left + border / 2.f, inset + border / 2.f, group.right - border / 2.f, height - inset - border / 2.f };
             const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(tile, m_sp.tile_radius, m_sp.tile_radius);
-            const COLORREF tile_base = light ? TILE_BASE_LIGHT : TILE_BASE_DARK;
-            dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(tile_base, light ? TILE_BASE_ALPHA_LIGHT : TILE_BASE_ALPHA_DARK));
-            dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(accent, light ? TILE_FILL_ALPHA_LIGHT : TILE_FILL_ALPHA_DARK));
+            //Refined v1.2: a neutral card (effect/subtle-fill + effect/hairline); the accent is on the ring only
+            dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(RefinedNeutral(light), RefinedSubtleFillAlpha(light)));
             if (group.kind == GroupKind::NET && draw_sparkline)
             {
                 //Speed history as the tile's background, clipped to its rounded shape
@@ -2341,9 +2405,7 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                     dc->PopLayer();
                 }
             }
-            const COLORREF ring_and_border = EnsureTileContrast(group, accent, accent, GRAPHIC_CONTRAST);
-            dc->DrawRoundedRectangle(rounded, drawer.GetSolidBrush(ring_and_border, light ? TILE_BORDER_ALPHA_LIGHT : TILE_BORDER_ALPHA_DARK), border);
-            accent = ring_and_border;
+            dc->DrawRoundedRectangle(rounded, drawer.GetSolidBrush(RefinedNeutral(light), RefinedHairlineAlpha(light)), border);
         }
 
         if (group.ring && style != TASKBAR_STYLE_CAPSULE)
@@ -2358,7 +2420,9 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                 const int percent = (live.valid && live.percent >= 0.f) ? static_cast<int>(std::lround(live.percent)) : 0;
                 DrawRing(dc, drawer, group, GetRingRadius(), accent, (std::max)(0, (std::min)(percent, 100)));
                 if (style == TASKBAR_STYLE_RINGS && group.custom && !group.ring_number)
-                    DrawRingIcon(dc, drawer, group, group.ring_icon, GetLabelColor(group));
+                    DrawRingIcon(dc, drawer, group, group.ring_icon, accent);
+                else if (style == TASKBAR_STYLE_TILES)
+                    DrawRingIcon(dc, drawer, group, group.custom ? group.ring_icon : group.icon, accent);
                 else if (style == TASKBAR_STYLE_RINGS && !group.custom && live.valid && !IsLoadLike(live.type))
                 {
                     //A built-in device whose value is a sensor that is not a usage (e.g. the board temperature): the
@@ -2373,7 +2437,7 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                     case RingSensorKind::Throughput: icon = ICON_DRIVE; break;
                     default: break;
                     }
-                    DrawRingIcon(dc, drawer, group, icon, GetLabelColor(group));
+                    DrawRingIcon(dc, drawer, group, icon, accent);
                 }
             }
             else if (group.temp_ring)
@@ -2381,13 +2445,15 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                 //Temperature gauge: 0-100 °C, in the heat colour (no reading: an empty track), a thermometer inside
                 const float temperature = GetTemperatureValue(group.items.front());
                 const int percent = (temperature <= 0 ? 0 : (std::min)(static_cast<int>(temperature), 100));
-                DrawRing(dc, drawer, group, GetRingRadius(), GetConfig(group) != nullptr ? accent : GetHeatRingColor(temperature), percent);
-                DrawRingIcon(dc, drawer, group, ICON_THERMOMETER, GetLabelColor(group));
+                DrawRing(dc, drawer, group, GetRingRadius(), accent, percent);
+                DrawRingIcon(dc, drawer, group, ICON_THERMOMETER, accent);
             }
             else
             {
                 const int usage = GetUsageValue(group.items.front());
                 DrawRing(dc, drawer, group, GetRingRadius(), accent, (std::max)(0, (std::min)(usage, 100)));
+                if (style == TASKBAR_STYLE_TILES)
+                    DrawRingIcon(dc, drawer, group, group.icon, accent);     //refined: the device icon inside the tile ring
             }
         }
         if (style == TASKBAR_STYLE_CAPSULE)
@@ -2563,7 +2629,7 @@ void CTaskBarModernLayout::AddCellSecondaryRuns(const Group& group, bool sample,
     std::wstring text = (live.valid2 ? live.text2 : std::wstring(L"--"));
     if (sample)
         text = SampleNumber(live.valid2 ? live.text2 : std::wstring(L"000"), ROLE_SECONDARY);
-    COLORREF color = GetUnitColor();
+    COLORREF color = RefinedSecondaryText(m_settings.light);
     if (live.valid2 && live.type2 == RingSensorKind::Temperature && IsReactive(group))
         color = GetTemperatureColor(live.value2);
     line.runs.push_back({ text, ROLE_SECONDARY, color, group.items.empty() ? -1 : static_cast<int>(group.items.front()) });
@@ -2573,7 +2639,7 @@ void CTaskBarModernLayout::BuildCell(const Group& group, bool sample, Cell& cell
 {
     cell = Cell{};
     const int style = m_settings.style;
-    const TextRole label_role = ROLE_LABEL_SMALL;
+    const TextRole label_role = (style == TASKBAR_STYLE_GAUGE || style == TASKBAR_STYLE_COLUMNS) ? ROLE_LABEL_TINY : ROLE_LABEL_SMALL;
     const TextRole value_role = (style == TASKBAR_STYLE_GAUGE ? ROLE_GAUGE : ROLE_VALUE);
     TextRole secondary_role = ROLE_COUNT;       //Sparkline, Gauge, Meter: no room for a secondary value
     switch (style)
@@ -2625,10 +2691,10 @@ void CTaskBarModernLayout::BuildCell(const Group& group, bool sample, Cell& cell
         {
             if (run.role == ROLE_VALUE)
                 run.role = value_role;
-            if (run.role == ROLE_UNIT && run.text == L"%" && !cell.value.runs.empty())
+            if (run.role == ROLE_UNIT && style == TASKBAR_STYLE_GAUGE)
             {
-                cell.value.runs.back().text += run.text;
-                continue;
+                run.role = ROLE_GAUGE_UNIT;
+                run.gap_before = 0.5f * m_sp.scale;
             }
             cell.value.runs.push_back(run);
         }
@@ -2651,10 +2717,14 @@ void CTaskBarModernLayout::BuildCell(const Group& group, bool sample, Cell& cell
     {
         Line secondary;
         AddCellSecondaryRuns(group, sample, secondary);
+        //Columns: the temperature sits beside the label; it stays under 100 C, so two digits are enough (Fahrenheit: three)
+        const bool two_digits = (style == TASKBAR_STYLE_COLUMNS && sample && CRingEngine::ToDisplayTemperature(99.f) < 100.f);
         for (Run run : secondary.runs)
         {
             if (run.role == ROLE_SECONDARY)
                 run.role = secondary_role;
+            if (two_digits && run.item >= 0 && (IsTemperatureItem(static_cast<DisplayItem>(run.item)) || run.item == TDI_MEMORY) && !run.text.empty() && run.text.back() == L'\x00B0')
+                run.text = SampleNumber(L"99", secondary_role) + L'\x00B0';
             cell.secondary.runs.push_back(run);
         }
     }
@@ -2729,50 +2799,44 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
     {
     case TASKBAR_STYLE_BARS:
     {
-        //First row: the small label left, the value right-aligned. Second row: the level bar, the temperature right of it
-        //(no temperature: the bar alone under the first row, as wide as the cell)
-        const bool second_row = (secondary_w > 0.f);
-        float row1 = label_w + value_w;
-        if (label_w > 0.f && value_w > 0.f)
-            row1 += BARS_SPLIT_GAP * s;
-        float row2 = 0.f;
-        if (second_row)
-            row2 = (cell.graphic ? BARS_MIN_BAR * s + BARS_TEMP_GAP * s : 0.f) + secondary_w;
-        float width = (std::max)(row1, row2);
-        if (cell.graphic)
-            width = (std::max)(width, BARS_MIN_WIDTH * s);
-        width = std::ceil(width);
+        //Refined v1.2: two columns. Left: the small label over the level bar; right: the value over the temperature.
+        const float bar_w = (cell.graphic ? BARS_MIN_BAR * s : 0.f);
+        const float col1_w = std::ceil((std::max)(label_w, bar_w));
+        const float col_gap = (col1_w > 0.f ? std::round(5.f * s) : 0.f);
+        const float col2_w = std::ceil((std::max)(value_w, secondary_w));
         const float bar_height = BARS_BAR_HEIGHT * s;
-        const float text_cap = cap(ROLE_VALUE);
-        group.line_w[1] = secondary_w;          //the temperature's box: right-aligned in it, so it never moves
-        if (second_row)
+        //Left column, centred: label cap, the gap, the bar
+        const float label_cap = (label_w > 0.f ? cap(ROLE_LABEL_SMALL) : 0.f);
+        const float bar_gap = (label_w > 0.f && cell.graphic ? std::round(4.f * s) : 0.f);
+        const float block1 = label_cap + bar_gap + (cell.graphic ? bar_height : 0.f);
+        const float top1 = std::round((height - block1) / 2.f);
+        group.cell_baseline[2] = top1 + label_cap;
+        if (cell.graphic)
         {
-            const float cap2 = cap(ROLE_SECONDARY);
-            const float top = (height - (text_cap + m_sp.line_gap + cap2)) / 2.f;
-            group.cell_baseline[0] = std::round(top + text_cap);
-            group.cell_baseline[1] = std::round(top + text_cap + m_sp.line_gap + cap2);
-            if (cell.graphic)
-            {
-                group.graphic_w = std::round(width - secondary_w - BARS_TEMP_GAP * s);
-                group.graphic_h = bar_height;
-                group.graphic_y = std::round(group.cell_baseline[1] - cap2 / 2.f - bar_height / 2.f);
-            }
+            group.graphic_x = x;
+            group.graphic_y = top1 + label_cap + bar_gap;
+            group.graphic_w = col1_w;
+            group.graphic_h = bar_height;
+        }
+        //Right column, centred: the value over the temperature (or the value alone)
+        const float col2_x = x + col1_w + col_gap;
+        const float cap_v = GetLineCap(cell.value);
+        if (secondary_w > 0.f)
+        {
+            const float cap2 = GetLineCap(cell.secondary);
+            const float top = (height - (cap_v + m_sp.line_gap + cap2)) / 2.f;
+            group.cell_baseline[0] = std::round(top + cap_v);
+            group.cell_baseline[1] = std::round(top + cap_v + m_sp.line_gap + cap2);
         }
         else
         {
-            const float gap = std::round(BARS_BAR_GAP * s);
-            const float block = text_cap + (cell.graphic ? gap + bar_height : 0.f);
-            const float baseline = std::round((height - block) / 2.f + text_cap);
-            group.cell_baseline[0] = baseline;
-            if (cell.graphic)
-            {
-                group.graphic_y = baseline + gap;
-                group.graphic_w = width;
-                group.graphic_h = bar_height;
-            }
+            group.cell_baseline[0] = std::round((height + cap_v) / 2.f);
         }
-        group.text_w = width;
-        right = x + width;
+        group.line_x[1] = col2_x;
+        group.line_w[1] = col2_w;
+        group.text_x = x;
+        group.text_w = col1_w + col_gap + col2_w;
+        right = col2_x + col2_w;
         break;
     }
     case TASKBAR_STYLE_SPARKLINE:
@@ -2808,31 +2872,37 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
     }
     case TASKBAR_STYLE_GAUGE:
     {
-        //The half circle, the value inside its bottom, the label centred under it
-        //The window is lower than the taskbar (32 px at 96 DPI): the label gap shrinks first, then the gauge
-        float radius = (m_settings.tighten_level >= MAX_TIGHTEN_LEVEL ? GAUGE_WIDTH_TIGHT : GAUGE_WIDTH) * s / 2.f;
-        const float label_cap = cap(ROLE_LABEL_SMALL);
+        //Refined v1.2: an open arc (pi + 2 x GAUGE_OVERSWEEP), the value centred on the arc's centre, the label under it.
+        //A low window: the label gap goes first, then the gauge shrinks.
+        float gauge_w = (m_settings.tighten_level >= MAX_TIGHTEN_LEVEL ? GAUGE_WIDTH_TIGHT : GAUGE_WIDTH) * s;
+        const float stroke = GAUGE_STROKE * s;
+        const float depth = 1.f + std::sin(GAUGE_OVERSWEEP);        //the arc's height in radii (top to its lower ends)
+        auto gauge_h_of = [&](float w) { return stroke + (w - stroke) / 2.f * depth; };
+        const float label_cap = GetLineCap(cell.label);
         float label_gap = GAUGE_LABEL_GAP * s;
         const float available = height - 2.f * s;
-        if (label_w > 0.f && radius + label_gap + label_cap > available)
-            label_gap = (std::max)(GAUGE_LABEL_GAP_MIN * s, available - radius - label_cap);
         const float label_part = (label_w > 0.f ? label_gap + label_cap : 0.f);
-        if (radius + label_part > available)
-            radius = (std::max)(4.f * s, available - label_part);
-        const float gauge_w = 2.f * radius;
+        if (gauge_h_of(gauge_w) + label_part > available)
+        {
+            //Largest width whose height fits: h = stroke + (w - stroke) / 2 x depth
+            const float fit_h = (std::max)(4.f * s, available - label_part);
+            gauge_w = (std::max)(8.f * s, (fit_h - stroke) * 2.f / depth + stroke);
+        }
+        const float gauge_h = gauge_h_of(gauge_w);
+        const float radius = (gauge_w - stroke) / 2.f;
         const float width = std::ceil((std::max)(gauge_w, (std::max)(label_w, cell.graphic ? 0.f : value_w)));
-        const float block = radius + label_part;
+        const float block = gauge_h + label_part;
         const float top = std::round((height - block) / 2.f);
-        const float cy = top + radius;
+        const float cy = top + stroke / 2.f + radius;
         group.ring_cx = x + width / 2.f;
         group.ring_cy = cy;
         group.cell_anchor = true;
-        group.graphic_x = group.ring_cx - radius;
+        group.graphic_x = group.ring_cx - gauge_w / 2.f;
         group.graphic_y = top;
         group.graphic_w = gauge_w;
-        group.graphic_h = radius;
-        group.cell_baseline[1] = std::round(cy);
-        group.cell_baseline[0] = std::round(cy + label_gap + label_cap);
+        group.graphic_h = gauge_h;
+        group.cell_baseline[1] = std::round(cy + GetLineCap(cell.value) / 2.f);     //the value centred on the arc's centre
+        group.cell_baseline[0] = std::round(top + gauge_h + label_gap + label_cap);
         group.text_w = width;
         right = x + width;
         break;
@@ -2840,11 +2910,13 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
     case TASKBAR_STYLE_METER:
     {
         //The label and the value on one baseline, the segments under them
+        //Refined v1.2: the segments span the whole "CPU 100%" row (at least METER_SEGMENT_WIDTH each)
         const float segment_gap = (m_settings.tighten_level >= MAX_TIGHTEN_LEVEL ? METER_SEGMENT_GAP_TIGHT : METER_SEGMENT_GAP);
-        const float meter_w = std::round((METER_SEGMENTS * METER_SEGMENT_WIDTH + (METER_SEGMENTS - 1) * segment_gap) * s);
+        const float min_meter_w = std::round((METER_SEGMENTS * METER_SEGMENT_WIDTH + (METER_SEGMENTS - 1) * segment_gap) * s);
         const float label_gap = (label_w > 0.f ? std::round(METER_LABEL_GAP * s) : 0.f);
         const float row_w = label_w + label_gap + value_w;
-        const float width = std::ceil((std::max)(cell.graphic ? meter_w : 0.f, row_w));
+        const float width = std::ceil((std::max)(cell.graphic ? min_meter_w : 0.f, row_w));
+        const float meter_w = width;
         const float text_cap = cap(ROLE_VALUE);
         const float gap = std::round(METER_ROW_GAP * s);
         const float segment_h = (std::max)(1.f, std::round(METER_SEGMENT_HEIGHT * s));
@@ -2865,7 +2937,7 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
     }
     case TASKBAR_STYLE_COLUMNS:
     {
-        //The vertical track, then label / value / temperature stacked and centred as a block
+        //Refined v1.2: the vertical track, then "CPU 52°" (label + temperature on one row) over the value
         const float track_w = std::round(COLUMN_TRACK_WIDTH * s);
         const float track_h = (std::max)(1.f, (std::min)(std::round(COLUMN_TRACK_HEIGHT * s), height - 2.f * s));
         float text_x = x;
@@ -2877,48 +2949,30 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
             group.graphic_h = track_h;
             text_x = std::round(x + track_w + Pick(COLUMN_TEXT_GAP, COLUMN_TEXT_GAP_TIGHT));
         }
-        const Line* lines[3]{ &cell.label, &cell.value, &cell.secondary };
-        float caps[3]{};
-        float gaps[3]{ 0.f, COLUMN_LINE_GAP_1 * s, COLUMN_LINE_GAP_2 * s };
-        bool present[3]{};
-        for (int k = 0; k < 3; k++)
+        const bool has_label = !cell.label.runs.empty();
+        const bool has_temp = !cell.secondary.runs.empty();
+        const float temp_gap = (has_label && has_temp ? std::round(COLUMN_TEMP_GAP * s) : 0.f);
+        const float row1_w = label_w + temp_gap + (has_temp ? secondary_w : 0.f);
+        const float cap1 = (std::max)(has_label ? GetLineCap(cell.label) : 0.f, has_temp ? GetLineCap(cell.secondary) : 0.f);
+        const float cap2 = GetLineCap(cell.value);
+        if (cap1 > 0.f)
         {
-            present[k] = !lines[k]->runs.empty();
-            caps[k] = present[k] ? GetLineCap(*lines[k]) : 0.f;
+            float gap = COLUMN_LINE_GAP_1 * s;
+            if (cap1 + gap + cap2 > height - 2.f * s)
+                gap = s;
+            const float top = (height - (cap1 + gap + cap2)) / 2.f;
+            group.cell_baseline[0] = std::round(top + cap1);
+            group.cell_baseline[1] = std::round(top + cap1 + gap + cap2);
         }
-        auto block_height = [&]()
+        else
         {
-            float total = 0.f;
-            bool first = true;
-            for (int k = 0; k < 3; k++)
-            {
-                if (!present[k])
-                    continue;
-                total += caps[k] + (first ? 0.f : gaps[k]);
-                first = false;
-            }
-            return total;
-        };
-        //A low window: closer lines, then without the temperature
-        const float available = height - 2.f * s;
-        if (block_height() > available)
-            gaps[1] = gaps[2] = s;
-        if (block_height() > available && present[2])
-            present[2] = false;
-        float y = (height - block_height()) / 2.f;
-        bool first = true;
-        for (int k = 0; k < 3; k++)
-        {
-            if (!present[k])
-                continue;
-            y += caps[k] + (first ? 0.f : gaps[k]);
-            group.cell_baseline[k] = std::round(y);
-            first = false;
+            group.cell_baseline[1] = std::round((height + cap2) / 2.f);
         }
-        group.line_count = present[2] ? 3 : 2;          //Draw: whether the temperature fits
-        const float text_w = (std::max)(label_w, (std::max)(value_w, present[2] ? secondary_w : 0.f));
-        for (int k = 0; k < 3; k++)
-            group.line_x[k] = text_x;
+        group.cell_baseline[2] = group.cell_baseline[0];
+        group.line_count = has_temp ? 3 : 2;
+        const float text_w = (std::max)(row1_w, value_w);
+        group.line_x[0] = group.line_x[1] = text_x;
+        group.line_x[2] = text_x + label_w + temp_gap;      //the temperature beside the label (sample width: it never moves)
         group.line_w[0] = text_w;
         group.text_x = text_x;
         group.text_w = text_w;
@@ -2990,12 +3044,15 @@ ID2D1PathGeometry* CTaskBarModernLayout::GetHalfArcGeometry(float radius, int pe
         return iter->second.Get();
     if (m_half_arc_cache.size() > ARC_CACHE_LIMIT)
         m_half_arc_cache.clear();
-    const float angle = static_cast<float>(permille) / 1000.f * 3.14159265358979f;
+    //Refined v1.2: the arc starts GAUGE_OVERSWEEP below the left end and sweeps pi + 2 x GAUGE_OVERSWEEP clockwise
+    const float start = 3.14159265358979f - GAUGE_OVERSWEEP;
+    const float sweep = static_cast<float>(permille) / 1000.f * (3.14159265358979f + 2.f * GAUGE_OVERSWEEP);
+    const float end = start + sweep;
     auto p_geometry = BuildPath(m_p_factory.Get(), [&](ID2D1GeometrySink* sink)
         {
-            sink->BeginFigure(D2D1::Point2F(-radius, 0.f), D2D1_FIGURE_BEGIN_HOLLOW);
-            sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(-radius * std::cos(angle), -radius * std::sin(angle)), D2D1::SizeF(radius, radius), 0.f,
-                D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+            sink->BeginFigure(D2D1::Point2F(radius * std::cos(start), radius * std::sin(start)), D2D1_FIGURE_BEGIN_HOLLOW);
+            sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(radius * std::cos(end), radius * std::sin(end)), D2D1::SizeF(radius, radius), 0.f,
+                D2D1_SWEEP_DIRECTION_CLOCKWISE, sweep > 3.14159265358979f ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL));
             sink->EndFigure(D2D1_FIGURE_END_OPEN);
         });
     auto* p_raw = p_geometry.Get();
@@ -3012,7 +3069,7 @@ void CTaskBarModernLayout::DrawLevelBar(ID2D1DeviceContext* dc, CTaskBarDlgDrawC
         return;
     const float thickness = vertical ? w : h;
     const float radius = thickness / 2.f;
-    dc->FillRoundedRectangle(D2D1::RoundedRect(rect, radius, radius), drawer.GetSolidBrush(color, RING_TRACK_ALPHA));
+    dc->FillRoundedRectangle(D2D1::RoundedRect(rect, radius, radius), drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)));
     if (level <= 0.f)
         return;
     D2D1_RECT_F fill{ rect };
@@ -3129,14 +3186,14 @@ void CTaskBarModernLayout::DrawGauge(ID2D1DeviceContext* dc, CTaskBarDlgDrawComm
     dc->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale) * D2D1::Matrix3x2F::Translation(group.ring_cx, group.ring_cy) * D2D1::Matrix3x2F::ReinterpretBaseType(&base)[0]);
     ID2D1PathGeometry* p_track = GetHalfArcGeometry(radius, 1000);
     if (p_track != nullptr)
-        dc->DrawGeometry(p_track, drawer.GetSolidBrush(color, RING_TRACK_ALPHA), GAUGE_STROKE);
+        dc->DrawGeometry(p_track, drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)), GAUGE_STROKE, m_p_round_stroke.Get());
     if (level > 0.f)
     {
         //Any reading at all shows a short stub
-        const int permille = (std::max)(25, static_cast<int>(std::lround(level * 10.f)));
+        const int permille = (std::max)(10, static_cast<int>(std::lround(level * 10.f)));
         ID2D1PathGeometry* p_arc = GetHalfArcGeometry(radius, permille);
         if (p_arc != nullptr)
-            dc->DrawGeometry(p_arc, drawer.GetSolidBrush(color, 255), GAUGE_STROKE);
+            dc->DrawGeometry(p_arc, drawer.GetSolidBrush(color, 255), GAUGE_STROKE, m_p_round_stroke.Get());
     }
     dc->SetTransform(base);
 }
@@ -3183,11 +3240,11 @@ void CTaskBarModernLayout::DrawCell(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
     }
     case TASKBAR_STYLE_BARS:
     {
-        const float right = group.text_x + group.text_w;
-        DrawLineAt(dc, drawer, group, cell.label, group.text_x, group.text_w, group.cell_baseline[0]);
-        draw_right_aligned(cell.value, right, group.cell_baseline[0]);
-        if (!cell.secondary.runs.empty() && group.line_w[1] > 0.f)
-            draw_right_aligned(cell.secondary, right, group.cell_baseline[1]);
+        if (!cell.label.runs.empty())
+            DrawLineAt(dc, drawer, group, cell.label, group.text_x, 0.f, group.cell_baseline[2]);
+        DrawLineAt(dc, drawer, group, cell.value, group.line_x[1], 0.f, group.cell_baseline[0]);
+        if (!cell.secondary.runs.empty())
+            DrawLineAt(dc, drawer, group, cell.secondary, group.line_x[1], 0.f, group.cell_baseline[1]);
         if (has_graphic)
             DrawLevelBar(dc, drawer, graphic, accent, cell.level, false);
         break;
@@ -3234,16 +3291,22 @@ void CTaskBarModernLayout::DrawCell(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
         DrawLineAt(dc, drawer, group, cell.value, group.line_x[1], 0.f, baseline);
         if (has_graphic)
         {
-            //Lit segments: one per 10 %, at least one for any reading
-            const int lit = cell.level > 0.f ? (std::min)(METER_SEGMENTS, (std::max)(1, static_cast<int>(std::lround(cell.level / 10.f)))) : 0;
-            const float segment_w = (std::max)(1.f, std::round(METER_SEGMENT_WIDTH * s));
-            const float pitch = (group.graphic_w - segment_w) / static_cast<float>(METER_SEGMENTS - 1);
+            //Lit segments: one per 100 / METER_SEGMENTS %, at least one for any reading; the segments fill the cell width
+            const float per_segment = 100.f / static_cast<float>(METER_SEGMENTS);
+            const int lit = cell.level > 0.f ? (std::min)(METER_SEGMENTS, (std::max)(1, static_cast<int>(std::lround(cell.level / per_segment)))) : 0;
+            const float gap = (m_settings.tighten_level >= MAX_TIGHTEN_LEVEL ? METER_SEGMENT_GAP_TIGHT : METER_SEGMENT_GAP) * s;
+            const float segment_w = (std::max)(1.f, (group.graphic_w - gap * static_cast<float>(METER_SEGMENTS - 1)) / static_cast<float>(METER_SEGMENTS));
             const float radius = METER_SEGMENT_RADIUS * s;
             for (int i = 0; i < METER_SEGMENTS; i++)
             {
-                const float left = std::round(group.graphic_x + pitch * static_cast<float>(i));
+                const float left = group.graphic_x + (segment_w + gap) * static_cast<float>(i);
                 const D2D1_RECT_F segment{ left, graphic.top, left + segment_w, graphic.bottom };
-                dc->FillRoundedRectangle(D2D1::RoundedRect(segment, radius, radius), drawer.GetSolidBrush(accent, i < lit ? 255 : RING_TRACK_ALPHA));
+                const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(segment, radius, radius);
+                //GetSolidBrush hands out one shared brush: set its colour right before each fill
+                if (i < lit)
+                    dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(accent, 255));
+                else
+                    dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)));
             }
         }
         break;
@@ -3256,7 +3319,7 @@ void CTaskBarModernLayout::DrawCell(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
             DrawLineAt(dc, drawer, group, cell.label, group.text_x, group.text_w, group.cell_baseline[0]);
         DrawLineAt(dc, drawer, group, cell.value, group.text_x, group.text_w, group.cell_baseline[1]);
         if (!cell.secondary.runs.empty() && group.line_count >= 3)
-            DrawLineAt(dc, drawer, group, cell.secondary, group.text_x, group.text_w, group.cell_baseline[2]);
+            DrawLineAt(dc, drawer, group, cell.secondary, group.line_x[2], 0.f, group.cell_baseline[2]);
         break;
     }
     default:

@@ -218,6 +218,7 @@ void CTrafficMonitorApp::LoadConfig()
         ini.LoadTaskbarWndColors(_T("task_bar"), _T("task_bar_text_color"), m_taskbar_data.text_colors, CTaskbarDefaultStyle::GetVividTextColorString(CWindowsSettingHelper::IsWindows10LightTheme()).c_str());
     else
         ini.LoadTaskbarWndColors(_T("task_bar"), _T("task_bar_text_color"), m_taskbar_data.text_colors, m_taskbar_data.dft_text_colors);
+    CTaskbarDefaultStyle::MigrateVividColors(m_taskbar_data.text_colors);      //refined v1.2 palette for the untouched Vivid preset
     m_taskbar_data.specify_each_item_color = ini.GetBool(L"task_bar", L"specify_each_item_color", new_taskbar_config);
     //m_cfg_data.m_tbar_show_cpu_memory = ini.GetBool(_T("task_bar"), _T("task_bar_show_cpu_memory"), false);
     m_taskbar_data.display_item.FromInt(ini.GetInt(L"task_bar", L"tbar_display_item", DisplayItemSet{ TDI_UP, TDI_DOWN }.ToInt()));

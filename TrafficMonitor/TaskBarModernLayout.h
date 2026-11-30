@@ -121,6 +121,8 @@ private:
         ROLE_LARGE_SECONDARY,   // Minimal: temperatures and units beside them, regular, tabular digits
         ROLE_GAUGE,         // Gauge: the value inside the half circle, semibold, tabular digits
         ROLE_SMALL_SECONDARY,   // Columns: the temperature under the value, small, regular, tabular digits
+        ROLE_GAUGE_UNIT,    // Gauge: the unit beside the value inside the arc, regular
+        ROLE_LABEL_TINY,    // Gauge, Columns: the small label (as large as a unit), semibold
         ROLE_COUNT
     };
     enum IconKind { ICON_NONE, ICON_CHIP, ICON_CARD, ICON_STICK, ICON_DRIVE, ICON_THERMOMETER, ICON_FAN, ICON_BOLT, ICON_COUNT };
