@@ -1246,6 +1246,22 @@ BOOL CTrafficMonitorApp::InitInstance()
     //初始化字符串资源
     m_str_table.Init();
 
+    //Installer hooks: --set-autorun / --remove-autorun register or remove CheckIT's own sign-in task
+    //(Task Scheduler, highest privileges) and the HKCU Run entry, then exit without starting the UI.
+    if (wcsstr(m_lpCmdLine, L"--set-autorun") != nullptr)
+    {
+        SetAutoRunByTaskScheduler(true);
+        return FALSE;
+    }
+    if (wcsstr(m_lpCmdLine, L"--remove-autorun") != nullptr)
+    {
+        delete_auto_start_task_for_this_user();
+        CRegKey key;
+        if (key.Open(HKEY_CURRENT_USER, _T("Software\\Microsoft\\Windows\\CurrentVersion\\Run")) == ERROR_SUCCESS)
+            key.DeleteValue(APP_NAME);
+        return FALSE;
+    }
+
     //检查是否已有实例正在运行
     CIniHelper ini{ m_config_path };
     m_no_multistart_warning = ini.GetBool(_T("other"), _T("no_multistart_warning"), false);

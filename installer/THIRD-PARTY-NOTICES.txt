@@ -1,0 +1,34 @@
+CheckIT - third-party notices
+=============================
+
+CheckIT includes or uses the following third-party software. Each component keeps its own license.
+
+Bundled with CheckIT
+--------------------
+LibreHardwareMonitorLib 0.9.6 ........ MPL-2.0      https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+DiskInfoToolkit 1.1.2 ................ MPL-2.0      https://github.com/Blacktempel
+RAMSPDToolkit-NDD 1.4.2 .............. MPL-2.0      https://github.com/Blacktempel
+BlackSharp.Core 1.0.7 ................ MPL-2.0      https://github.com/Blacktempel
+HidSharp 2.6.4 ....................... Apache-2.0   https://software.seekye.com/hidsharp  (licenses\HidSharp-LICENSE.txt)
+System.Memory 4.6.3, System.Buffers 4.6.1, System.Numerics.Vectors 4.6.1,
+System.Runtime.CompilerServices.Unsafe 6.1.2 .. MIT https://github.com/dotnet/maintenance-packages
+TinyXML-2 ............................ zlib         https://github.com/leethomason/tinyxml2
+.NET 10 runtime (Settings app) ....... MIT          https://github.com/dotnet/runtime
+Windows App SDK 1.8 (Settings app) ... MIT          https://github.com/microsoft/WindowsAppSDK
+Windows Community Toolkit 8.2 ........ MIT          https://github.com/CommunityToolkit/Windows
+
+The MPL-2.0 components are used unmodified, as published on nuget.org. Their source code is available at the
+links above. The MPL-2.0 text: https://www.mozilla.org/MPL/2.0/
+
+CheckIT's code base derives from an Anti-996-licensed project. That license text is kept unchanged in LICENSE
+and LICENSE_CN.
+
+Installed by Setup when needed (not part of CheckIT)
+-----------------------------------------------------
+Microsoft Visual C++ 2015-2022 Redistributable (x64), Microsoft Corporation, under Microsoft's license terms,
+from https://aka.ms/vc14/vc_redist.x64.exe
+
+PawnIO 2.2.0 driver (optional), namazso, GPL-2.0 (driver), https://pawnio.eu
+Setup downloads it from https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0 and checks its SHA-256
+before it runs. CheckIT's uninstaller leaves PawnIO in place, because other programs may use it. It can be
+removed under Settings > Apps.
