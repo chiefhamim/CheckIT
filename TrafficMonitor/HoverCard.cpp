@@ -32,7 +32,7 @@ namespace
 {
     // ---- content ---------------------------------------------------------------------------------------------
 
-    enum class StatIcon { None, Cpu, Gpu, Ram, Storage, Board, Today, Peak, Log };
+    enum class StatIcon { None, Cpu, Gpu, Ram, Storage, Board, Today, Peak, Log, Fan };
 
     struct Stat
     {
@@ -337,6 +337,42 @@ namespace
                 if (net.session_up && net.session_down && (net.session_up.value + net.session_down.value) > 0)
                     today_row.sub += L"  ·  " + T(L"TXT_HC_SESSION", L"Since start") + L" " + Bytes(net.session_up.value + net.session_down.value);
                 c.rows.push_back(today_row);
+            }
+            // Fans: the CPU fan (or the fastest one) as the value, the next three (GPU fan included) under it
+            {
+                struct FanReading { std::wstring name; float rpm; };
+                std::vector<FanReading> fans;
+                for (const auto& f : board.fans)
+                    fans.push_back({ f.name, f.value });
+                const GpuDetail gpu = data.GetGpu();
+                if (gpu.fan_rpm)
+                    fans.push_back({ T(L"TXT_HC_GPU_FAN", L"GPU fan"), gpu.fan_rpm.value });
+                if (!fans.empty())
+                {
+                    auto main_it = std::find_if(fans.begin(), fans.end(), [](const FanReading& f)
+                        { return f.name.find(L"CPU") != std::wstring::npos && f.rpm > 0; });
+                    if (main_it == fans.end())
+                        main_it = std::max_element(fans.begin(), fans.end(), [](const FanReading& a, const FanReading& b)
+                            { return a.rpm < b.rpm; });
+                    Stat fan_row{ T(L"TXT_HC_FANS", L"Fans") + L" · " + main_it->name, Rpm(main_it->rpm) };
+                    fan_row.icon = StatIcon::Fan;
+                    fan_row.icon_color = DetailFly::DeviceColor(DetailDevice::BOARD, g.light, -1);
+                    int listed = 0;
+                    for (auto it = fans.begin(); it != fans.end() && listed < 3; ++it)
+                    {
+                        if (it == main_it)
+                            continue;
+                        std::wstring rpm = Rpm(it->rpm);
+                        const size_t unit = rpm.rfind(L" RPM");
+                        if (unit != std::wstring::npos)
+                            rpm.erase(unit);
+                        fan_row.sub += (fan_row.sub.empty() ? L"" : L"  ·  ") + it->name + L" " + rpm;
+                        ++listed;
+                    }
+                    if (!fan_row.sub.empty())
+                        fan_row.sub += L" RPM";
+                    c.rows.push_back(fan_row);
+                }
             }
             if (cpu.peak_usage.valid)
             {
@@ -756,6 +792,25 @@ namespace
             rt->DrawRoundedRectangle(D2D1::RoundedRect(doc, 1.4f, 1.4f), brush, 1.1f);
             rt->DrawLine(D2D1::Point2F(x + 3.6f, top + 4.0f), D2D1::Point2F(x + 7.6f, top + 4.0f), brush, 1.f);
             rt->DrawLine(D2D1::Point2F(x + 3.6f, top + 6.6f), D2D1::Point2F(x + 6.8f, top + 6.6f), brush, 1.f);
+            break;
+        }
+        case StatIcon::Fan:
+        {
+            // A ring with three blades around a hub
+            const D2D1_POINT_2F c = D2D1::Point2F(x + 5.6f, cy);
+            brush->SetColor(soft);
+            rt->FillEllipse(D2D1::Ellipse(c, 5.0f, 5.0f), brush);
+            brush->SetColor(col);
+            rt->DrawEllipse(D2D1::Ellipse(c, 5.0f, 5.0f), brush, 1.1f);
+            D2D1_MATRIX_3X2_F old{};
+            rt->GetTransform(&old);
+            for (float angle : { 0.f, 120.f, 240.f })
+            {
+                rt->SetTransform(D2D1::Matrix3x2F::Rotation(angle, c) * old);
+                rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(c.x, c.y - 2.2f), 1.25f, 2.1f), brush);
+            }
+            rt->SetTransform(old);
+            rt->FillEllipse(D2D1::Ellipse(c, 0.9f, 0.9f), brush);
             break;
         }
         default:
