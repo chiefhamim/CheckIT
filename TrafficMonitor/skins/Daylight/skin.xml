@@ -1,0 +1,36 @@
+﻿<root>
+	<!-- Daylight (light): drawn procedurally (no background image), see 皮肤制作教程.md for <card>, <text_style>, <gauge> and <sparkline> -->
+	<skin>
+		<!-- Item colours in item order: up, down, cpu, memory -->
+		<text_color>484001,15556,611252,6101182</text_color>
+		<specify_each_item_color>1</specify_each_item_color>
+		<skin_author>CheckIT</skin_author>
+		<font name="Segoe UI" size="9" style="0"/>
+		<display_text>
+			<up>▲</up>
+			<down>▼</down>
+			<cpu>CPU</cpu>
+			<memory>RAM</memory>
+		</display_text>
+	</skin>
+	<card radius="9" background="#FFFFFF" background_alpha="235" border_gradient="#FFFFFF" border_width="1" border_angle="135" shadow="4" shadow_alpha="70"/>
+	<text_style value_color="#16161D" unit_color="#52525B" unit_scale="0.8" label_weight="600"/>
+	<layout text_height="20" no_label="0">
+		<layout_l width="178" height="104">
+			<sparkline items="down,up" x="14" y="70" width="150" height="22" fill_alpha="89" stroke="1" points="40" floor="16"/>
+			<gauge item="cpu" x="14" y="12" size="35" thickness="3.5" track_alpha="51" text_size="10" label_size="9"/>
+			<gauge item="memory" x="57" y="12" size="35" thickness="3.5" track_alpha="51" text_size="10" label_size="9"/>
+			<up x="98" y="13" width="68" align="3" show="1"/>
+			<down x="98" y="35" width="68" align="3" show="1"/>
+		</layout_l>
+		<layout_s width="178" height="52">
+			<sparkline items="down,up" x="96" y="11" width="68" height="30" fill_alpha="89" stroke="1" points="24" floor="16"/>
+			<up x="14" y="6" width="74" align="3" show="1"/>
+			<down x="14" y="26" width="74" align="3" show="1"/>
+		</layout_s>
+	</layout>
+	<preview width="178" height="164">
+		<s x="0" y="0"/>
+		<l x="0" y="60"/>
+	</preview>
+</root>

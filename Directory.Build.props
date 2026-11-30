@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Shared MSBuild settings for every project in this repository (imported automatically by MSBuild).
+    Pin the Windows SDK so builds do not change with whatever SDK happens to be newest on the machine.
+    Requires "Windows 11 SDK (10.0.26100.0)" from the Visual Studio installer.
+    A project that already pins an explicit SDK version keeps it; only the floating "10.0" (or no value) is replaced.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Condition="'$(WindowsTargetPlatformVersion)' == '' or '$(WindowsTargetPlatformVersion)' == '10.0'">
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+</Project>

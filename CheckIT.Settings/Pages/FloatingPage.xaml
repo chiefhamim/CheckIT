@@ -1,0 +1,249 @@
+<Page
+    x:Class="CheckIT.Settings.Pages.FloatingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:c="using:CheckIT.Settings.Controls"
+    xmlns:p="using:CheckIT.Settings.Pages">
+
+    <Page.Resources>
+        <!-- Figma row geometry: one-line rows 60 high, two-line rows 66 (border + 14 above and below the text) -->
+        <Style TargetType="tk:SettingsCard" BasedOn="{StaticResource DefaultSettingsCardStyle}">
+            <Setter Property="CornerRadius" Value="{StaticResource CheckitCardCornerRadius}" />
+            <Setter Property="MinHeight" Value="60" />
+            <Setter Property="Padding" Value="20,14,20,14" />
+        </Style>
+        <!-- The switch is 20 high; its control box is 40, which would make the row 70 -->
+        <Style TargetType="c:RowToggle">
+            <Setter Property="Margin" Value="0,-5,0,-5" />
+        </Style>
+
+        <!-- Skin gallery: the floating window sits on the desktop, so each preview gets a wallpaper-like backdrop
+             (the same in light and dark mode: light and dark skins both read on it) -->
+        <LinearGradientBrush x:Key="SkinBackdropBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#5A7DB5" Offset="0" />
+            <GradientStop Color="#2C3E66" Offset="1" />
+        </LinearGradientBrush>
+        <Style x:Key="SkinGalleryItemStyle" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <DataTemplate x:Key="SkinCardTemplate" x:DataType="p:SkinOption">
+            <Grid AutomationProperties.Name="{x:Bind Name}">
+                <StackPanel>
+                    <Grid Height="84" CornerRadius="7,7,0,0" Background="{StaticResource SkinBackdropBrush}">
+                        <!-- never larger than the picture's own pixels: crisp, aspect kept -->
+                        <Image Source="{x:Bind Preview}" Stretch="Uniform" Margin="10,8,10,8" MaxWidth="{x:Bind PreviewMaxWidth}"
+                               MaxHeight="{x:Bind PreviewMaxHeight}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <FontIcon Glyph="&#xE790;" FontSize="22" Foreground="White" Opacity="0.75" Visibility="{x:Bind NoPreviewVisibility}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Padding="12,8,12,10">
+                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap" ToolTipService.ToolTip="{x:Bind Name}" />
+                        <TextBlock Text="{x:Bind AuthorText}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- the chosen skin: a check badge in the accent colour (fades in and out) -->
+                <Border Width="22" Height="22" CornerRadius="11" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="1"
+                        BorderBrush="{ThemeResource ControlStrokeColorOnAccentDefaultBrush}" Opacity="{x:Bind CheckOpacity, Mode=OneWay}">
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.15" />
+                    </Border.OpacityTransition>
+                    <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="24,20,24,16">
+            <TextBlock x:Name="PageTitle" Text="Floating window" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock x:Name="PageDesc" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0"
+                       Text="The desktop window: skin, colours, texts and behaviour" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="24,0,28,24" Spacing="{StaticResource SettingsCardSpacing}">
+
+                <!-- Skin: a gallery like Settings > Personalization > Themes. CheckIT renders each skin into
+                     style_previews\skin<i>.png and lists them in skins.ini before it opens this window. -->
+                <Border x:Name="RowSkin" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="16,14,16,10">
+                    <StackPanel x:Name="SkinCardPanel" Spacing="12">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="SkinHeader" Text="Skin" />
+                                <TextBlock x:Name="SkinDescription" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="How the floating window looks. The font and colors below belong to the chosen skin." />
+                            </StackPanel>
+                            <Button x:Name="SkinFolderButton" Grid.Column="1" Content="Open skins folder" MinWidth="96" VerticalAlignment="Center"
+                                    Click="SkinFolder_Click" />
+                        </Grid>
+                        <GridView x:Name="SkinGallery" SelectionMode="Single" IsItemClickEnabled="False" Padding="0" Margin="-4,0,-4,0"
+                                  ItemContainerStyle="{StaticResource SkinGalleryItemStyle}" ItemTemplate="{StaticResource SkinCardTemplate}"
+                                  SelectionChanged="SkinGallery_SelectionChanged" SizeChanged="SkinGallery_SizeChanged"
+                                  ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                            <GridView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsWrapGrid Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </GridView.ItemsPanel>
+                        </GridView>
+                        <TextBlock x:Name="SkinEmpty" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="Skin previews appear here when CheckIT opens this window." />
+                        <!-- Bitmap skins the user added to the skins folder -->
+                        <StackPanel x:Name="ClassicSkinPanel" Visibility="Collapsed" Spacing="8">
+                            <TextBlock x:Name="ClassicSkinHeader" Text="More skins" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,4,0,0" />
+                            <GridView x:Name="ClassicSkinGallery" SelectionMode="Single" IsItemClickEnabled="False" Padding="0" Margin="-4,0,-4,0"
+                                      ItemContainerStyle="{StaticResource SkinGalleryItemStyle}" ItemTemplate="{StaticResource SkinCardTemplate}"
+                                      SelectionChanged="SkinGallery_SelectionChanged" SizeChanged="SkinGallery_SizeChanged"
+                                      ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                                <GridView.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <ItemsWrapGrid Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </GridView.ItemsPanel>
+                            </GridView>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <tk:SettingsCard x:Name="RowSkinAuto" Header="Switch skins with Windows light and dark mode"
+                                 Description="When the taskbar turns light or dark, the skin for that mode is used">
+                    <c:RowToggle x:Name="SkinAutoToggle" Toggled="SkinAuto_Toggled" />
+                </tk:SettingsCard>
+                <StackPanel x:Name="SkinModesPanel" Visibility="Collapsed" Spacing="{StaticResource SettingsCardSpacing}">
+                    <tk:SettingsCard x:Name="RowSkinLight" Header="Skin in light mode">
+                        <tk:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE706;" />
+                        </tk:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="SkinLightCombo" MinWidth="200" SelectionChanged="SkinModeCombo_SelectionChanged" />
+                    </tk:SettingsCard>
+                    <tk:SettingsCard x:Name="RowSkinDark" Header="Skin in dark mode">
+                        <tk:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE708;" />
+                        </tk:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="SkinDarkCombo" MinWidth="200" SelectionChanged="SkinModeCombo_SelectionChanged" />
+                    </tk:SettingsCard>
+                </StackPanel>
+
+                <!-- Text and colors (stored per skin, config.ini [skin_<name>]) -->
+                <TextBlock x:Name="HdrText" Text="Text and colors" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowFont" MinHeight="66" Header="Font" Description="Default font">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock x:Name="FontSizeLabel" Text="Size" VerticalAlignment="Center" />
+                        <NumberBox x:Name="FontSizeBox" Width="96" Minimum="5" Maximum="72" SmallChange="1" LargeChange="2"
+                                   SpinButtonPlacementMode="Inline" ValueChanged="FontSize_ValueChanged" />
+                        <Button x:Name="ChooseFontButton" Content="Choose font…" MinWidth="96" Click="ChooseFont_Click" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowTextColor" Header="Text color">
+                    <tk:SettingsCard.Description>
+                        <CheckBox x:Name="EachColorCheck" Content="Use a different color for each item" MinWidth="0" MinHeight="24" Margin="0,7,0,0"
+                                  Click="EachColor_Click" />
+                    </tk:SettingsCard.Description>
+                    <Button x:Name="ColorButton" Width="38" Height="22" Padding="0" MinWidth="0" MinHeight="0" CornerRadius="2"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            BorderThickness="1" BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                            Background="Transparent" Click="ColorButton_Click">
+                        <Grid x:Name="ColorSwatch" CornerRadius="1" />
+                        <FlyoutBase.AttachedFlyout>
+                            <Flyout x:Name="ColorFlyout" Placement="LeftEdgeAlignedTop" Closed="ColorFlyout_Closed">
+                                <ColorPicker x:Name="SingleColorPicker" ColorSpectrumShape="Box" IsAlphaEnabled="False"
+                                             IsMoreButtonVisible="False" IsColorChannelTextInputVisible="False"
+                                             IsHexInputVisible="True" IsColorSliderVisible="True" />
+                            </Flyout>
+                        </FlyoutBase.AttachedFlyout>
+                    </Button>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowLookDefaults" MinHeight="66" Header="Default font and colors" Description="Go back to the font and colors of the selected look">
+                    <Button x:Name="RestoreButton" Content="Restore" MinWidth="96" Click="Restore_Click" />
+                </tk:SettingsCard>
+
+                <!-- Items and text -->
+                <TextBlock x:Name="HdrItems" Text="Items and text" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowLabels" MinHeight="66" Header="Labels" Description="The text in front of each value, such as CPU or the arrows">
+                    <Button x:Name="EditLabelsButton" Content="Edit labels…" MinWidth="96" Click="EditLabels_Click" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowMemory" Header="Show memory as">
+                    <ComboBox x:Name="MemoryCombo" MinWidth="168" SelectionChanged="OnSelectionChanged" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowSwap" Header="Swap upload and download">
+                    <c:RowToggle x:Name="SwapToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowToolTip" Header="Show a tooltip on hover">
+                    <c:RowToggle x:Name="ToolTipToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+
+                <!-- Units and numbers -->
+                <TextBlock x:Name="HdrUnits" Text="Units and numbers" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowUnitByte" Header="Network speed in">
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,-1,0,-1">
+                        <RadioButton x:Name="ByteRadio" GroupName="unitbyte" Content="Bytes (B)" MinWidth="0" Checked="Unit_Checked" />
+                        <RadioButton x:Name="BitRadio" GroupName="unitbyte" Content="Bits (b)" MinWidth="0" Checked="Unit_Checked" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowSpeedUnit" Header="Speed unit">
+                    <ComboBox x:Name="SpeedUnitCombo" MinWidth="144" SelectionChanged="SpeedUnit_SelectionChanged" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowShortMode" MinHeight="66" Header="Short speed values" Description="Fewer digits and a shorter unit">
+                    <c:RowToggle x:Name="ShortModeToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowSeparate" Header="Space between value and unit">
+                    <c:RowToggle x:Name="SeparateToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowHideUnit" Header="Hide the speed unit">
+                    <c:RowToggle x:Name="HideUnitToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowHidePercent" Header="Hide the % sign">
+                    <c:RowToggle x:Name="HidePercentToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+
+                <!-- Window -->
+                <TextBlock x:Name="HdrWindow" Text="Window" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowAlwaysOnTop" Header="Always on top">
+                    <c:RowToggle x:Name="AlwaysOnTopToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowLockPos" Header="Lock its position">
+                    <c:RowToggle x:Name="LockPosToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowClickThrough" MinHeight="66" Header="Let mouse clicks pass through"
+                                 Description="The window ignores the mouse. Turn it off again from the notification area icon.">
+                    <c:RowToggle x:Name="ClickThroughToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowOutOfBorder" Header="Allow moving it partly off screen">
+                    <c:RowToggle x:Name="OutOfBorderToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowFullscreenHide" Header="Hide it while an app runs full screen">
+                    <c:RowToggle x:Name="FullscreenHideToggle" Toggled="OnToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowDoubleClick" Header="Double-click action">
+                    <ComboBox x:Name="DoubleClickCombo" MinWidth="224" SelectionChanged="DoubleClick_SelectionChanged" />
+                </tk:SettingsCard>
+                <!-- Only for "Open specified application" (MFC: IDC_EXE_PATH_* shown with that action) -->
+                <tk:SettingsCard x:Name="RowExePath" Header="Program to open" Visibility="Collapsed">
+                    <tk:SettingsCard.Description>
+                        <TextBlock x:Name="ExePathText" TextTrimming="CharacterEllipsis" />
+                    </tk:SettingsCard.Description>
+                    <Button x:Name="BrowseButton" Content="Browse..." MinWidth="96" Click="Browse_Click" />
+                </tk:SettingsCard>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

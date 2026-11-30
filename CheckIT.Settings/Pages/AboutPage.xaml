@@ -1,0 +1,74 @@
+<Page
+    x:Class="CheckIT.Settings.Pages.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Page.Resources>
+        <Style x:Key="AboutCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,15,16,15" />
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="24,20,24,16">
+            <TextBlock x:Name="PageTitle" Text="About" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock x:Name="PageDesc" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0"
+                       Text="Version, credits and licence" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="24,0,28,24" Spacing="{StaticResource SettingsCardSpacing}">
+
+                <!-- Product: logo, name, version, description, copy version information -->
+                <Border x:Name="RowProduct" Style="{StaticResource AboutCardStyle}" Padding="16,14,16,14">
+                    <StackPanel>
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="48" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Image x:Name="LogoImage" Width="48" Height="48" Stretch="Uniform" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,0,1">
+                                <TextBlock x:Name="ProductName" Text="CheckIT" FontSize="20" FontWeight="SemiBold" />
+                                <TextBlock x:Name="VersionText" Style="{StaticResource PageDescriptionStyle}" TextTrimming="None" TextWrapping="Wrap"
+                                           IsTextSelectionEnabled="True" Text="Version" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="DescText" Margin="0,14,0,0" TextWrapping="Wrap"
+                                   Text="Taskbar and desktop monitor for network, CPU, memory, GPU, disks, temperatures and fans." />
+                        <Button x:Name="CopyButton" Content="Copy version info" Height="32" Padding="16,0,16,1" Margin="0,15,0,0" Click="Copy_Click" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="HdrCredits" Text="Credits" Style="{StaticResource SectionHeaderStyle}" />
+                <Border x:Name="RowCredits" Style="{StaticResource AboutCardStyle}" Padding="16,15,16,16">
+                    <StackPanel>
+                        <!-- Credit for the original project, as its licence asks (text only, no link) -->
+                        <TextBlock x:Name="CreditLhm" Margin="0,8,0,0" TextWrapping="Wrap" Text="Hardware sensors: LibreHardwareMonitor (Mozilla Public License 2.0)." />
+                        <TextBlock x:Name="CreditOther" Margin="0,8,0,0" TextWrapping="Wrap" Text="Also uses TinyXML2 (zlib licence)." />
+                        <TextBlock Margin="0,12,0,0">
+                            <Hyperlink x:Name="LinkLhm" NavigateUri="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor" UnderlineStyle="None">
+                                <Run x:Name="LinkLhmText" Text="LibreHardwareMonitor on GitHub" />
+                            </Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="HdrLicense" Text="Licence" Style="{StaticResource SectionHeaderStyle}" />
+                <Border x:Name="RowLicense" Style="{StaticResource AboutCardStyle}">
+                    <TextBlock x:Name="LicenseText" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               Text="CheckIT is distributed under the Anti-996 License Version 1.0. See the LICENSE file of the source code." />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

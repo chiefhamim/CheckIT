@@ -1,0 +1,78 @@
+<Page
+    x:Class="CheckIT.Settings.Pages.LoggingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:c="using:CheckIT.Settings.Controls">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Page header (Figma: title at 20, description at 60, 92 high) -->
+        <StackPanel Margin="24,20,24,16">
+            <TextBlock x:Name="PageTitle" Text="Logging" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock x:Name="PageDesc" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0"
+                       Text="Write the readings to log files at a fixed interval" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="24,0,28,24" Spacing="{StaticResource SettingsCardSpacing}">
+
+                <TextBlock x:Name="HdrLogging" Text="Logging" Style="{StaticResource SectionHeaderStyle}" Margin="1,0,0,-4" />
+                <tk:SettingsCard x:Name="RowLogEnable" Header="Write the readings to log files"
+                                 Description="Saves the current readings to one CSV file per day, at the interval below. Older files are deleted (0 days keeps every file).">
+                    <c:RowToggle x:Name="EnableToggle" Toggled="OnEnableToggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowLogInterval" Header="Interval">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="IntervalValue" Width="112" Minimum="1" Maximum="3600" SmallChange="1" LargeChange="60"
+                                   SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock x:Name="SecondsText" Text="seconds" VerticalAlignment="Center" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowLogKeep" Header="Keep logs for">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="KeepValue" Width="112" Minimum="0" Maximum="3650" SmallChange="1" LargeChange="30"
+                                   SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock x:Name="DaysText" Text="days" VerticalAlignment="Center" />
+                    </StackPanel>
+                </tk:SettingsCard>
+
+                <TextBlock x:Name="HdrColumns" Text="What to log" Style="{StaticResource SectionHeaderStyle}" />
+                <!-- Full-width content under the text: ContentAlignment Vertical -->
+                <tk:SettingsCard x:Name="RowLogColumns" Header="Columns" ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                    <tk:SettingsCard.Description>
+                        <TextBlock x:Name="ColumnsDesc" TextWrapping="Wrap"
+                                   Text="The time is always the first column. Check every box (or none) to log every reading, including new ones." />
+                    </tk:SettingsCard.Description>
+                    <Grid x:Name="ColumnGrid">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="186" />
+                            <ColumnDefinition Width="*" MaxWidth="186" />
+                            <ColumnDefinition Width="*" MaxWidth="186" />
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </tk:SettingsCard>
+
+                <TextBlock x:Name="HdrFolder" Text="Log folder" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowLogFolder" Header="Folder" ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                    <tk:SettingsCard.Description>
+                        <TextBlock x:Name="FileInfoText" TextWrapping="Wrap" Text="No log file has been written today." />
+                    </tk:SettingsCard.Description>
+                    <StackPanel Spacing="10">
+                        <TextBox x:Name="FolderBox" TextChanged="Folder_TextChanged" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="BrowseButton" Content="Browse..." Click="Browse_Click" />
+                            <Button x:Name="OpenFolderButton" Content="Open folder" Click="OpenFolder_Click" />
+                            <Button x:Name="UseDefaultButton" Content="Use default" Click="Default_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </tk:SettingsCard>
+                <InfoBar x:Name="FolderInfo" IsOpen="False" IsClosable="True" Severity="Informational" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

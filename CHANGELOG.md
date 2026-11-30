@@ -1,0 +1,282 @@
+# Changelog
+
+## CheckIT 1.1.0
+
+This release answers the requests for wider, richer popups, copying, usage history, logging and a menu and settings
+window that look like Windows 11 rather than TrafficMonitor.
+
+### Desktop & Laptop mode + tray hover polish
+
+- **Desktop / Laptop mode (`[task_bar] laptop_mode`, `laptop_items`):** Switch between Desktop mode (full set of readings) and Laptop mode, where you pick any subset of the 5 core readings (`CPU`, `GPU`, `Memory`, `Mainboard`, `Network speed`) for a compact taskbar without altering your Desktop setup.
+- **All 5 devices in any Laptop-mode popup:** Clicking *any* visible taskbar item (in all 10 styles including Classic) opens the details flyout with a 5-device switcher bar across the top (`CPU`, `GPU`, `RAM`, `MB`, `Net` with live values, colour dots, magnetic spring thumb, and `Ctrl+1..5` shortcuts).
+- **Tray icon summary hover card:** Upgraded to show computer name (`COMPUTERNAME`), live uptime, 60 s CPU sparkline (`max %`), 2×2 Fluent hardware cards (CPU, GPU, Memory, Storage), coloured Download/Upload, today's total + peak CPU, and optional CSV logging indicator.
+- **Context menu refinements:** Added the live **Taskbar mode ›** submenu (stays open as you toggle readings in Laptop mode and uses radio dots on **Desktop mode** / **Laptop mode**) and fixed submenu spacing to leave a crisp `6 DIP` gap between parent and child menus.
+
+### Details popups
+
+- The popups are wide (about 600 px, two columns) and have tabs: CPU (Overview, Threads, Processes), GPU (Overview,
+  Engines), RAM (Overview, Modules, Processes), Mainboard (Overview, Sensors, Voltages) and Network (Live, Usage,
+  Adapters). Each group remembers its last tab (`[flyout]`).
+- Everything can be copied: a value, a row, or the whole report of the device (**Copy report**). On a tile, "Copied ✓"
+  replaces the caption for a moment, so the value and its unit stay visible.
+- Values wrap between words, never inside them: numbers stay with their units, IPv6 addresses wrap at a `:` group,
+  "Hyper‑V" stays whole. The link-local row is called "Link-local", and IPv4 prefixes are written `192.168.1.20/24`.
+- Speeds use three significant digits everywhere ("112 MB/s", "11.8 MB/s", "1.18 MB/s"), the menu header included.
+- Fans: one format, "1,040 RPM · 45% duty", "Stopped · 30% duty" or "Stopped (zero-RPM mode) · 30% duty". The fan
+  popup is titled "Fans".
+- Sensor popups never show a "Highest" value below "Peak today".
+- The chart tooltip moves below the bar when it would cover the Days / Weeks / Months switch.
+- The text layout cache is bounded (layouts the last two paints did not use are dropped above 256 entries), so a
+  pinned popup no longer grows by megabytes over a long session.
+
+### Usage history: daily, weekly, monthly
+
+- The network popup's **Usage** tab shows download, upload and total for today, yesterday, this and last week, this
+  and last month, this and last year and all time, with a chart of the last 30 days, 12 weeks or 12 months and
+  records (busiest day, days with traffic, average per active day). Download comes first everywhere.
+- Totals that include imported days without an upload / download split are marked `*`, and the footer explains it.
+- The summary is computed outside its lock, and a periodic re-read no longer waits for the monitor thread while it
+  writes the history file (the cached summary is used and the next call tries again).
+
+### TrafficMonitor history import
+
+- On the first start where TrafficMonitor's `history_traffic.dat` is found on this PC, CheckIT asks once whether to
+  import it (`[usage] import_offered`). Only local files are read.
+- The import is also on **Settings > Network & usage** and in the menu under **Tools > Import usage history...**
+  (no longer a permanent item of the top level). It keeps the larger value per day, so importing twice changes
+  nothing. The settings page shows the date and result of the last import (`[usage] last_import_*`).
+
+### CSV logging ("log type")
+
+- **Settings > Logging** is laid out as Windows 11 rows and adds **What to log**: one check box per CSV column
+  (`[logging] columns`), and the name and size of today's log file.
+- The page reads and applies the settings through the logger directly. The `/alternatename` fallbacks that could make
+  it write `config.ini` behind the logger's back are gone.
+
+### Right-click menu
+
+- The Fluent menu has a header with live readings, icons, live values next to items and submenus for Details, Copy,
+  Connection, Taskbar style, Floating window, Logging, Tools and Help.
+- **Copy** has IPv4, IPv6 and MAC address (greyed out when the adapter has none), today's usage, all readings as text,
+  and the new check item **Include network identifiers in reports**. Reports now leave out the MAC address, global
+  IPv6 addresses, SSID, Wi-Fi profile and BSSID unless it is checked (this session only).
+- **Connection > Automatic** shows the adapter it picked; the check mark is on Automatic in automatic mode.
+- Access keys no longer clash: **Settin&gs...** and **&Tools**; **&Import usage history...**.
+- **Help > User guide** opens the local `docs\USER_GUIDE.md` (no network); the update log opens `CHANGELOG.md`.
+
+### Windows 11 settings
+
+- General, Taskbar and Floating window are rebuilt as setting rows: a title and one-line description on the left, the
+  control on the right, 4/8/12/16 DIP spacing, sentence-case text ("Alerts", "Show icon in the notification area",
+  "Store settings in"). Rarely changed options (renderer, colour emoji, data width, CPU usage method, start-up
+  method, monitoring interval) are under **Show advanced settings**.
+- Labels are tall enough for descenders at every DPI (no more "Lanquage").
+- When the chosen taskbar style cannot fit, Settings > Taskbar says that Classic is shown and why. Rings has more
+  tighten levels and an allowance of at least 6 px, so it fits by default at 100 % scaling.
+- The navigation list draws its focus rectangle only for keyboard focus.
+- Plugins: the TrafficMonitor demo plugin is no longer built into the Release output, and a loaded plugin says
+  "Loaded".
+
+### Windows 7 to 11, clearer empty states
+
+- Icons use Segoe Fluent Icons (Windows 11), else Segoe MDL2 Assets (Windows 10). Windows 7, 8 and 8.1 have
+  neither font: icons are then left out instead of drawing as empty boxes, and the text stays aligned. Single
+  glyphs that only exist in Fluent are checked one by one.
+- Pop-ups with no sensor data show one full-width message with a "Restart as administrator" button (when the
+  reason is missing rights or driver) and, for a custom ring, "Choose another sensor" (opens Rings & layout).
+- Pop-up titles use the normal text colour; the device colour stays in the ring. RAM usage colours: yellow from
+  75 %, orange from 85 %, red from 95 %.
+- CPU Threads tab: a per-core table (clock, temperature, power, VID where the sensors exist).
+- Long pop-ups show a scroll bar; Settings > Rings & layout sizes the "Selected ring" card to its content.
+
+### Fixes
+
+- Copying to the clipboard checks the allocation, frees it on failure and always closes the clipboard.
+- The settings render harness (`--render-settings`) waits until every page has painted and captures full pages whole.
+
+## CheckIT 1.0.0
+
+CheckIT 1.0.0 is the first release of CheckIT. It is based on TrafficMonitor 1.8.6 by zhongyang219 (upstream
+source as of September 2026). This list describes what changed compared with TrafficMonitor 1.8.6.
+
+### New product identity
+
+- The program is now **CheckIT** (`CheckIT.exe`, version 1.0.0). It is built from `CheckIT.sln` (full) and
+  `CheckIT_Lite.sln` (lite).
+- CheckIT has its own window class, single-instance mutex, settings folder (`%AppData%\CheckIT`), Task Scheduler
+  task (`\CheckIT\Autorun for <user>`) and registry Run value. It can run next to TrafficMonitor.
+- On the first run, CheckIT copies TrafficMonitor's `config.ini` and traffic history from `%AppData%\TrafficMonitor`
+  once. A portable CheckIT does not do this. TrafficMonitor's files are never changed.
+- The online update check is turned off, because the update server and release packages belong to TrafficMonitor.
+  "Check for update" now says so.
+- Plugins see the TrafficMonitor plugin interface unchanged. `ITrafficMonitor::GetVersion()` still reports 1.86, so
+  version checks in existing plugins keep working.
+
+### Taskbar styles
+
+- Three new taskbar styles that group the items by device:
+  - **Rings**: ring gauges with the value inside.
+  - **Tiles**: one rounded tile per device.
+  - **Capsule**: one pill with a vector icon per device.
+
+  **Classic** is the TrafficMonitor layout. Switch with the new **Taskbar Style** menu or **Options > Taskbar
+  Window Settings > Style**.
+- New configurations start with Rings. Existing configurations keep Classic until you choose a style.
+- Rings style:
+  - The network ring has an outer arc for upload and an inner arc for download, with stroked arrows inside.
+  - The fill is linear against a configurable full speed (`net_ring_full_scale`). The default is the adapter's
+    link speed.
+  - Speeds show two decimals below 100 ("1.56 MB/s").
+  - The mainboard ring is a thermometer.
+  - The RAM group shows the module (DIMM) temperature when the modules report one.
+- Colours:
+  - Device colours: CPU red, GPU green, RAM blue, mainboard violet, upload gold, download orange-red.
+  - Labels are tinted with the device colour.
+  - Reactive colour scales for usage and temperature.
+  - Light-taskbar variants of every colour.
+- Width rule: a modern style may be up to 10 % wider than Classic (8 % before the wider ring-to-text gap). If it is wider, the spacing is tightened in up to
+  three steps. If it still does not fit, Classic is used and `error.log` says why.
+- Text is measured with DirectWrite against worst-case values, so numbers never clip. Digits are tabular, so the
+  width does not jump.
+- **Vivid** colour presets (5 and 6) for dark and light taskbars, with rounded usage bars and a network sparkline in
+  Classic. New configurations use them and follow the Windows theme.
+- New default font: Segoe UI Variable Text, when it is installed.
+
+### Configurable rings (Options > Rings & Layout)
+
+- A new options page with an ordered list of rings:
+  - Turn each ring on or off and change the order.
+  - Set the label (up to 16 characters) and the colour (default, or any custom colour, adjusted for contrast).
+  - Choose the value source and the second-line source (default, hidden, or any sensor).
+  - Set the ring range (auto or custom min-max), the decimals and the reactive colours.
+- **Fan rings:**
+  - Pick any set of fans; the ring shows the fastest.
+  - The ring shows speed against the highest seen, duty %, or a number only.
+  - "Full at" can be auto or a custom RPM.
+  - GPU fans in zero-RPM mode show "idle stop".
+- **Sensor rings** from any LibreHardwareMonitor sensor (temperature, load, clock, power, voltage, current, fan,
+  duty, data, throughput...), with an icon or the number inside the ring by sensor type.
+- Network full speed: Auto (link speed), presets from 100 Mbit/s to 10 Gbit/s, or a custom value in MB/s or Mbit/s.
+- Temperature unit °C / °F, applied to the taskbar, main window, tooltips and popups.
+- **Export settings**, **Import settings** (the previous file is kept as `config.ini.bak`) and **Reset all**.
+- Every change shows on the taskbar at once. Cancel undoes the page's changes.
+- New `config.ini` keys: `[rings]` (the ring list), `[general] temperature_unit`, and `[task_bar] taskbar_style`,
+  `net_ring_full_scale` and `click_details`.
+- Configurations without `[rings]` draw exactly the same layout as before. The list is only written when you change
+  something on the page.
+
+### Details popups
+
+- Click a group in the Tiles, Rings or Capsule style to open a Windows 11 style popup. It has an acrylic backdrop,
+  rounded corners, follows the dark or light theme, and is scaled per monitor DPI.
+- What each popup shows:
+  - **CPU:** 60 s graph, usage, temperature and clock, per-thread loads, package power, cores and threads, top
+    processes, today's peak, and a Task Manager link.
+  - **GPU:** usage, temperature and hot spot, power, video memory, core and memory clocks, fan speed.
+  - **RAM:** used, committed and cached memory, module type, speed and count, module temperatures, top processes.
+  - **Mainboard:** board and SuperIO chip, temperatures, fans and key voltages.
+  - **Network:** upload and download graphs, today's totals, the monitored adapter with its IPv4 address and link
+    speed, the other adapters, and a Network settings link.
+  - **Fan and sensor rings:** a graph, current, lowest and highest values, every fan by chip.
+- A missing reading is left out, or explained (for example "needs CheckIT to run as administrator (PawnIO
+  driver)"), never shown as zero.
+- The popup opens at its final size, so its layout does not shift. Clicking the same group again closes it. It also
+  closes with Esc, a click elsewhere, or when the taskbar moves.
+- Screen readers can read the popup, and its footer link can be reached with Tab.
+- Option **Show details on click** (`[task_bar] click_details`).
+
+### Sensors and hardware
+
+- LibreHardwareMonitor updated from 0.9.4 to **0.9.6**, using the **PawnIO** driver instead of WinRing0. The library
+  and its dependencies are vendored in `third_party/lhm-0.9.6`, and loaded with an assembly resolver, so a version
+  skew between dependencies no longer stops loading.
+- CheckIT tells you when PawnIO is missing or cannot be opened (not elevated). GPU and disk sensors keep working.
+- Sensor watch: only the sensors the rings show are read, and only their hardware groups are polled. Missing sensors
+  are looked for again every 10 s. The full sensor catalog is built only while the settings page or a sensor popup
+  is open.
+- CPU temperature:
+  - Null and NaN sensors and "Distance to TjMax" readings are ignored.
+  - "Average" is the mean of the per-core / CCD sensors.
+  - The preferred sensor is used when the saved one does not exist.
+- Hardware temperatures are chosen by sensor name: GPU core, mainboard via SuperIO or embedded controller.
+- GPU usage matches Task Manager (the busiest D3D engine), with the driver's core load as a fallback.
+- Memory module (DIMM) temperatures through the SPD hub.
+- Performance counter values are checked for validity. Disk usage is looked up by disk name. CPU frequency works
+  with more than 64 logical processors. CPU usage is rounded instead of truncated.
+
+### Network and traffic
+
+- Network sampling uses `GetIfTable2` with 64-bit counters. Each interface is identified by its LUID, with
+  per-interface deltas, and timing comes from `QueryPerformanceCounter`. Counter wraps and adapter changes no
+  longer produce spikes.
+- "Select all" sums each physical interface once, without filter, tunnel or loopback duplicates.
+- The adapter list comes from `GetAdaptersAddresses`, so IPv6-only adapters and IPv6 addresses are shown.
+- Link speed of the monitored adapter, used by the network ring.
+- Bit units use base 1000 (1 Gb/s = 10^9 bit/s).
+- Traffic history:
+  - Saving no longer drops yesterday's record after midnight.
+  - The day change compares year, month and day.
+  - The history is saved more often and with less disk writing.
+
+### Windows 11, display and themes
+
+- Per-Monitor V2 DPI awareness, long-path awareness and the supported-OS declarations in a new manifest. Dialogs,
+  tooltips and the taskbar window rescale when the DPI changes.
+- Dark mode for dialogs and controls, high-contrast support (`follow_high_contrast`), and Windows 11 dialog fonts
+  per language.
+- Windows 11 widgets detection uses the package API. Secondary taskbars are matched to their monitors.
+- Direct2D rendering is on by default on Windows 10 and 11.
+- Two procedural skins for the main window: **Aurora** (dark) and **Daylight** (light). New configurations switch
+  between them with the Windows colour mode.
+- The Windows SDK is pinned to 10.0.26100.0 (`Directory.Build.props`). TinyXML-2 updated to 11.0.0.
+
+### Accessibility
+
+- UI Automation provider for the taskbar window and the main window. Every item is a named element with its value
+  and bounds. Fan and sensor rings are included, and name changes are announced (throttled).
+- Context menus open from the keyboard (Shift+F10 or the Menu key).
+- The tray icon supports keyboard selection (NOTIFYICON_VERSION_4).
+- Tab and Shift+Tab move between tab strips and pages.
+- Radio groups, tab stops and reading order were fixed in the dialogs.
+- Colour swatches and links can be reached with the keyboard.
+- List boxes expose their check state.
+- The settings page names every control for screen readers.
+
+### Performance
+
+- The Direct2D taskbar window repaints once per monitor tick, instead of about ten times a second. UI-thread CPU
+  use dropped by about 80 %.
+- The monitor thread waits on an event instead of polling.
+- First taskbar pixels appear after about 0.7 s instead of 1.3 s, because the first sample is taken early and
+  without the sensor library.
+- The process list, sensor snapshot and adapter details are collected only while a popup that needs them is open.
+
+### Fixes in this release pass
+
+- Ring values: a monitor tick that raced with a change in Rings & Layout could write one ring's reading, today's
+  peak and highest-seen value into another ring. Such a tick is now skipped.
+- `window_offset_left` was clamped into `window_offset_top`, an upstream bug. A hand-edited offset below -800 moved
+  the taskbar window off screen.
+- Fan and sensor rings are now exposed to UI Automation. Before, screen readers could not see them.
+- The "Type" row of the sensor popup now uses the language file instead of English.
+
+### Developer tools
+
+- `CheckIT.exe --render-test <folder> [--config <ini>]` draws every taskbar style and popup from sample data in
+  several themes, DPIs and data sets, into PNG files with a contact sheet. It writes no settings and opens no
+  windows, and its runs are deterministic.
+- `.gitignore` covers the build output and local run files.
+- The CI workflow builds the lite configuration.
+
+### Known limitations
+
+- Fan and sensor rings are drawn only by the Tiles, Rings and Capsule styles, not by Classic.
+- Mainboard fans, CPU and mainboard temperatures, and module temperatures need PawnIO and administrator rights.
+- In the lite build, Rings and Tiles often exceed the width allowance with a typical item set, so the lite build
+  falls back to Classic.
+- The new CheckIT texts are translated into English and Simplified Chinese only. Other languages show them in
+  English.
+- The fixed ring labels ("CPU", "GPU", "RAM", "MB", "NET", "FAN", and sensor tags such as "PWR") are not
+  translated. They can be renamed in Rings & Layout.
+- LibreHardwareMonitor's NVIDIA update takes most of CheckIT's CPU time, mainly two PCIe throughput queries per
+  tick.

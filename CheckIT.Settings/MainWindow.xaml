@@ -1,0 +1,67 @@
+<Window
+    x:Class="CheckIT.Settings.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="Root" Background="{ThemeResource CheckitSubtleBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Title bar: 32 high, 16 px logo, "CheckIT Settings" 12 px semibold, on the sidebar surface with a hairline below -->
+        <Grid x:Name="AppTitleBar" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CheckitBorderBrush}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0" Spacing="12">
+                <Image Source="ms-appx:///Assets/logo-32.png" Width="16" Height="16" />
+                <TextBlock x:Name="TitleText" Text="CheckIT Settings" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" Foreground="{ThemeResource CheckitTextStrongBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <NavigationView
+            x:Name="Nav"
+            Grid.Row="1"
+            PaneDisplayMode="Left"
+            IsBackButtonVisible="Collapsed"
+            IsPaneToggleButtonVisible="False"
+            IsSettingsVisible="False"
+            OpenPaneLength="248"
+            CompactModeThresholdWidth="700"
+            ExpandedModeThresholdWidth="700"
+            AlwaysShowHeader="False"
+            SelectionChanged="Nav_SelectionChanged">
+            <NavigationView.AutoSuggestBox>
+                <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Find a setting" QueryIcon="Find"
+                                TextChanged="SearchBox_TextChanged" SuggestionChosen="SearchBox_SuggestionChosen"
+                                QuerySubmitted="SearchBox_QuerySubmitted" />
+            </NavigationView.AutoSuggestBox>
+            <NavigationView.MenuItems>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavGeneral" Tag="general" Content="General"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/settings.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavTaskbar" Tag="taskbar" Content="Taskbar"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/laptop.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavRings" Tag="rings" Content="Readings"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/data_pie.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavFloating" Tag="floating" Content="Floating window"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/board.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavNetwork" Tag="network" Content="Network &amp; usage"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/globe.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavLogging" Tag="logging" Content="Logging"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/clipboard_text_edit.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavPlugins" Tag="plugins" Content="Plugins"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/puzzle_piece.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Margin="12,2,12,2" x:Name="NavAbout" Tag="about" Content="About"><NavigationViewItem.Icon><ImageIcon Source="ms-appx:///Assets/Nav/question_circle.svg" /></NavigationViewItem.Icon></NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Frame x:Name="ContentFrame" />
+                <!-- Footer: 65 high, subtle surface with a hairline above, OK (primary) / Cancel / Apply (outlined) on the right -->
+                <Border Grid.Row="1" Height="65" BorderThickness="0,1,0,0"
+                        BorderBrush="{ThemeResource CheckitBorderBrush}"
+                        Background="{ThemeResource CheckitSubtleBrush}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,24,0" Spacing="8">
+                        <Button x:Name="OkButton" Content="OK" Style="{StaticResource FooterAccentButtonStyle}" Click="Ok_Click" />
+                        <Button x:Name="CancelButton" Content="Cancel" Style="{StaticResource FooterButtonStyle}" Click="Cancel_Click" />
+                        <Button x:Name="ApplyButton" Content="Apply" Style="{StaticResource FooterButtonStyle}" Click="Apply_Click" IsEnabled="False" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

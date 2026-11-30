@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    LibreHardwareMonitorLib for OpenHardwareMonitorApi (C++/CLI, .NET Framework 4.7.2).
+    The assemblies are vendored under third_party/lhm-<version>/ (see the README there for sources and hashes),
+    so the build needs no NuGet restore and no network access.
+    To upgrade: add the new third_party folder, then change LhmVersion (and LhmRuntimeDependency if the set changed).
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <LhmVersion>0.9.6</LhmVersion>
+    <LhmDir>$(MSBuildThisFileDirectory)..\third_party\lhm-$(LhmVersion)\</LhmDir>
+    <!-- Per-architecture implementation assembly. ARM64EC runs the x64 .NET Framework assembly. -->
+    <LhmRid Condition="'$(Platform)' == 'Win32'">win-x86</LhmRid>
+    <LhmRid Condition="'$(LhmRid)' == ''">win-x64</LhmRid>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="LibreHardwareMonitorLib">
+      <HintPath>$(LhmDir)$(LhmRid)\LibreHardwareMonitorLib.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Runtime dependencies of the net472 LibreHardwareMonitorLib.dll that .NET Framework does not provide.
+       System.Management comes from the GAC; System.Threading.AccessControl is not referenced by the net472 build. -->
+  <ItemGroup>
+    <LhmRuntimeDependency Include="$(LhmDir)common\BlackSharp.Core.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\DiskInfoToolkit.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\HidSharp.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\RAMSPDToolkit-NDD.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\System.Buffers.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\System.Memory.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\System.Numerics.Vectors.dll" />
+    <LhmRuntimeDependency Include="$(LhmDir)common\System.Runtime.CompilerServices.Unsafe.dll" />
+  </ItemGroup>
+
+  <!-- Copy the dependencies next to OpenHardwareMonitorApi.dll / CheckIT.exe, then verify the output folder
+       holds a complete runnable set (a missing one only fails at runtime, when LHM first touches it). -->
+  <Target Name="CopyLhmRuntimeDependencies" AfterTargets="Build">
+    <Error Condition="!Exists('%(LhmRuntimeDependency.FullPath)')" Text="Vendored LibreHardwareMonitor dependency not found: %(LhmRuntimeDependency.FullPath)" />
+    <Copy SourceFiles="@(LhmRuntimeDependency)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(OutDir)LibreHardwareMonitorLib.dll')" Text="LibreHardwareMonitorLib.dll was not copied to $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)%(LhmRuntimeDependency.Filename)%(LhmRuntimeDependency.Extension)')" Text="%(LhmRuntimeDependency.Filename)%(LhmRuntimeDependency.Extension) is missing from $(OutDir)" />
+  </Target>
+</Project>

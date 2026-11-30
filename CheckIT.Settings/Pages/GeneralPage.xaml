@@ -1,0 +1,212 @@
+<Page
+    x:Class="CheckIT.Settings.Pages.GeneralPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:c="using:CheckIT.Settings.Controls"
+    xmlns:p="using:CheckIT.Settings.Pages">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Page header (Figma: title at 20, description at 60, 92 high) -->
+        <StackPanel Margin="24,20,24,16">
+            <TextBlock x:Name="PageTitle" Text="General" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock x:Name="PageDesc" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0"
+                       Text="Language, start-up, notifications, hardware monitoring and advanced options" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="24,0,28,24" Spacing="{StaticResource SettingsCardSpacing}">
+
+                <TextBlock x:Name="HdrStartup" Text="Start-up and language" Style="{StaticResource SectionHeaderStyle}" Margin="1,0,0,-4" />
+                <tk:SettingsCard x:Name="RowLanguage" Header="Language" Description="Takes effect after CheckIT restarts">
+                    <ComboBox x:Name="LanguageCombo" MinWidth="168" SelectionChanged="OnChanged" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowTimeFormat" Header="Time format" Description="How clock times show in pop-ups, history and the floating window">
+                    <ComboBox x:Name="TimeFormatCombo" MinWidth="168" SelectionChanged="OnChanged">
+                        <ComboBoxItem x:Name="TimeFormatSystem" Content="Windows default" />
+                        <ComboBoxItem x:Name="TimeFormat12" Content="12-hour" />
+                        <ComboBoxItem x:Name="TimeFormat24" Content="24-hour" />
+                    </ComboBox>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowAutoRun" Header="Start CheckIT when I sign in" Description="Repair registers the start-up entry again">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="RepairButton" Content="Repair" MinWidth="96" Click="Repair_Click" />
+                        <c:RowToggle x:Name="AutoRunToggle" Toggled="OnAutoRunToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowNotifyIcon" Header="Show the icon in the notification area"
+                                 Description="Its menu stays reachable when the floating and taskbar windows are hidden">
+                    <c:RowToggle x:Name="NotifyIconToggle" Toggled="OnNotifyIconToggled" />
+                </tk:SettingsCard>
+                <!-- Which icon: tiles drawn on the taskbar's own colour, each with the icon CheckIT shows there
+                     (style_previews\notifyicons.ini, notify<i>_light.png / notify<i>_dark.png) -->
+                <tk:SettingsCard x:Name="RowNotifyIconStyle" Header="Notification area icon" ContentAlignment="Vertical"
+                                 Description="The icon CheckIT shows next to the clock" HorizontalContentAlignment="Left">
+                    <Grid Margin="0,2,0,0">
+                        <GridView x:Name="NotifyIconGallery" SelectionMode="Single" IsItemClickEnabled="False" Padding="0" Margin="-4,0,0,0"
+                                  SelectionChanged="NotifyIcon_SelectionChanged"
+                                  ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                            <GridView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsWrapGrid Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </GridView.ItemsPanel>
+                            <GridView.ItemContainerStyle>
+                                <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                                    <Setter Property="Margin" Value="4" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="MinWidth" Value="0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                    <Setter Property="CornerRadius" Value="6" />
+                                </Style>
+                            </GridView.ItemContainerStyle>
+                            <GridView.ItemTemplate>
+                                <DataTemplate x:DataType="p:NotifyIconOption">
+                                    <Grid Width="60" Height="44" CornerRadius="5" Background="{x:Bind Backdrop}"
+                                          ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}">
+                                        <Image Source="{x:Bind Preview}" Width="{x:Bind Size}" Height="{x:Bind Size}" Stretch="Uniform"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </GridView.ItemTemplate>
+                        </GridView>
+                        <TextBlock x:Name="NotifyIconEmpty" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,2,0,4"
+                                   Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="The icons appear here when CheckIT opens this window. Your choice is kept." />
+                    </Grid>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowNotifyIconAdapt" Header="Match Windows light and dark mode"
+                                 Description="Uses the light or dark version of the icon to suit the taskbar">
+                    <c:RowToggle x:Name="NotifyAdaptToggle" Toggled="OnChanged" />
+                </tk:SettingsCard>
+
+                <TextBlock x:Name="HdrData" Text="Settings and data" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowConfigDir" Header="Keep settings and history in">
+                    <tk:SettingsCard.Description>
+                        <StackPanel Spacing="10">
+                            <TextBlock x:Name="ConfigDirDesc" Text="config.ini and the traffic history are stored there" />
+                            <StackPanel Orientation="Horizontal" Spacing="24">
+                                <RadioButton x:Name="AppDataRadio" GroupName="cfgdir" Content="App data folder" MinWidth="0" Checked="OnChanged" />
+                                <RadioButton x:Name="PortableRadio" GroupName="cfgdir" Content="Program folder (portable)" MinWidth="0" Checked="OnChanged" />
+                            </StackPanel>
+                        </StackPanel>
+                    </tk:SettingsCard.Description>
+                    <Button x:Name="OpenFolderButton" Content="Open folder" MinWidth="96" Click="OpenFolder_Click" />
+                </tk:SettingsCard>
+                <InfoBar x:Name="RestartInfo" IsOpen="False" IsClosable="False" Severity="Informational" />
+
+                <TextBlock x:Name="HdrAlerts" Text="Alerts" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowTrafficTip" Header="Today's network traffic reaches">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="TrafficValue" Width="112" Minimum="1" Maximum="99999" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <ComboBox x:Name="TrafficUnit" MinWidth="80" SelectionChanged="OnChanged">
+                            <ComboBoxItem Content="MB" />
+                            <ComboBoxItem Content="GB" />
+                        </ComboBox>
+                        <c:RowToggle x:Name="TrafficToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowMemTip" Header="Memory usage reaches">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="MemValue" Width="112" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock Text="%" VerticalAlignment="Center" MinWidth="16" />
+                        <c:RowToggle x:Name="MemToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowCpuTip" Header="CPU temperature reaches">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="CpuTempValue" Width="112" Minimum="1" Maximum="150" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock x:Name="CpuUnit" Text="°C" VerticalAlignment="Center" MinWidth="16" />
+                        <c:RowToggle x:Name="CpuTempToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowGpuTip" Header="GPU temperature reaches">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="GpuTempValue" Width="112" Minimum="1" Maximum="150" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock x:Name="GpuUnit" Text="°C" VerticalAlignment="Center" MinWidth="16" />
+                        <c:RowToggle x:Name="GpuTempToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowHddTip" Header="Disk temperature reaches">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="HddTempValue" Width="112" Minimum="1" Maximum="150" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock x:Name="HddUnit" Text="°C" VerticalAlignment="Center" MinWidth="16" />
+                        <c:RowToggle x:Name="HddTempToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowMbdTip" Header="Mainboard temperature reaches">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="MbdTempValue" Width="112" Minimum="1" Maximum="150" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock x:Name="MbdUnit" Text="°C" VerticalAlignment="Center" MinWidth="16" />
+                        <c:RowToggle x:Name="MbdTempToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
+
+                <TextBlock x:Name="HdrHardware" Text="Hardware monitoring" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowSensors" Header="Read sensors for">
+                    <tk:SettingsCard.Description>
+                        <StackPanel Spacing="10">
+                            <TextBlock x:Name="SensorsDesc" TextWrapping="Wrap"
+                                       Text="Temperatures, clocks, fans and power come from the sensor library. Turn off what you do not use to save CPU time." />
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <CheckBox x:Name="HwCpu" Content="CPU" MinWidth="0" Click="OnChanged" />
+                                <CheckBox x:Name="HwGpu" Content="GPU" MinWidth="0" Click="OnChanged" />
+                                <CheckBox x:Name="HwHdd" Content="Hard disk" MinWidth="0" Click="OnChanged" />
+                                <CheckBox x:Name="HwMbd" Content="Mainboard" MinWidth="0" Click="OnChanged" />
+                            </StackPanel>
+                        </StackPanel>
+                    </tk:SettingsCard.Description>
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowCpuSensor" Header="CPU temperature sensor">
+                    <ComboBox x:Name="CpuSensorCombo" MinWidth="200" SelectionChanged="OnChanged" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowDisk" Header="Disk for temperature readings">
+                    <ComboBox x:Name="DiskCombo" MinWidth="200" SelectionChanged="OnChanged" />
+                </tk:SettingsCard>
+
+                <tk:SettingsCard x:Name="RowAdvancedToggle" Header="Advanced options" Description="Options that most people never need to change" Margin="0,8,0,0">
+                    <Button x:Name="AdvancedButton" Content="Show" MinWidth="96" Click="Advanced_Click" />
+                </tk:SettingsCard>
+
+                <StackPanel x:Name="AdvancedPanel" Visibility="Collapsed" Spacing="{StaticResource SettingsCardSpacing}">
+                    <TextBlock x:Name="HdrAdvanced" Text="Advanced" Style="{StaticResource SectionHeaderStyle}" />
+                    <tk:SettingsCard x:Name="RowInterval" Header="Update interval" Description="How often every reading refreshes. Shorter intervals use more CPU time.">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <NumberBox x:Name="IntervalValue" Width="120" Minimum="200" Maximum="30000" SmallChange="100" LargeChange="1000"
+                                       SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                            <TextBlock Text="ms" VerticalAlignment="Center" />
+                            <Button x:Name="IntervalDefault" Content="Default" MinWidth="96" Click="IntervalDefault_Click" />
+                        </StackPanel>
+                    </tk:SettingsCard>
+                    <tk:SettingsCard x:Name="RowCpuMethod" Header="CPU usage source">
+                        <tk:SettingsCard.Description>
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Name="CpuMethodDesc" Text="Try the performance counter if the CPU usage looks wrong" />
+                                <StackPanel Orientation="Horizontal" Spacing="24">
+                                    <RadioButton x:Name="CpuTimeRadio" GroupName="cpum" Content="Processor time" MinWidth="0" Checked="OnChanged" />
+                                    <RadioButton x:Name="PdhRadio" GroupName="cpum" Content="Performance counter" MinWidth="0" Checked="OnChanged" />
+                                </StackPanel>
+                            </StackPanel>
+                        </tk:SettingsCard.Description>
+                    </tk:SettingsCard>
+                    <tk:SettingsCard x:Name="RowRunMethod" Header="Start-up method">
+                        <tk:SettingsCard.Description>
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Name="RunMethodDesc" Text="How Windows starts CheckIT when you sign in" />
+                                <StackPanel Orientation="Horizontal" Spacing="24">
+                                    <RadioButton x:Name="RegistryRadio" GroupName="runm" Content="Registry" MinWidth="0" IsEnabled="False" />
+                                    <RadioButton x:Name="TaskRadio" GroupName="runm" Content="Task Scheduler (needs administrator rights)" MinWidth="0" IsEnabled="False" />
+                                </StackPanel>
+                            </StackPanel>
+                        </tk:SettingsCard.Description>
+                    </tk:SettingsCard>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

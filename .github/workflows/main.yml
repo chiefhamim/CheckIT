@@ -1,0 +1,145 @@
+name: Release CI
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+
+  x64_build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+      
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v2
+      
+    - name: Run msbuild
+      run: msbuild CheckIT_Lite.sln -p:configuration="Release (lite)" -p:platform=x64 -p:platformToolset=v143
+      
+    - name: Get current time
+      uses: josStorer/get-current-time@v2.0.2
+      id: current-time
+      with:
+        format: YYYYMMDD_HHmmss
+        utcOffset: "+08:00"
+      
+    - name : Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: x64_${{ steps.current-time.outputs.formattedTime }}_CheckIT
+        path: |
+          Bin/x64/Release (lite)/CheckIT.exe
+          Bin/x64/Release (lite)/*.dll
+
+    - name : Upload pdb files
+      uses: actions/upload-artifact@v4
+      with:
+        name: x64_${{ steps.current-time.outputs.formattedTime }}_pdb
+        path: Bin/x64/Release (lite)/*.pdb
+
+  x86_build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+      
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v2
+      
+    - name: Run msbuild
+      run: msbuild CheckIT_Lite.sln -p:configuration="Release (lite)" -p:platform=x86 -p:platformToolset=v143
+      
+    - name: Get current time
+      uses: josStorer/get-current-time@v2.0.2
+      id: current-time
+      with:
+        format: YYYYMMDD_HHmmss
+        utcOffset: "+08:00"
+      
+    - name : Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: x86_${{ steps.current-time.outputs.formattedTime }}_CheckIT
+        path: |
+          Bin/Release (lite)/CheckIT.exe
+          Bin/Release (lite)/*.dll
+      
+    - name : Upload pdb files
+      uses: actions/upload-artifact@v4
+      with:
+        name: x86_${{ steps.current-time.outputs.formattedTime }}_pdb
+        path: Bin/Release (lite)/*.pdb
+
+  arm64ec_build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+      
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v2
+      
+    - name: Run msbuild
+      run: msbuild CheckIT_Lite.sln -p:configuration="Release (lite)" -p:platform=ARM64EC -p:platformToolset=v143
+      
+    - name: Get current time
+      uses: josStorer/get-current-time@v2.0.2
+      id: current-time
+      with:
+        format: YYYYMMDD_HHmmss
+        utcOffset: "+08:00"
+
+    # - name: Move dll file path 
+    #   run: mv Bin/x64/Release/*.dll  Bin/ARM64EC/Release/
+
+    - name : Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: arm64EC_${{ steps.current-time.outputs.formattedTime }}_CheckIT
+        path: |
+          Bin/ARM64EC/Release (lite)/CheckIT.exe
+          Bin/ARM64EC/Release (lite)/*.dll
+
+    - name : Upload pdb files
+      uses: actions/upload-artifact@v4
+      with:
+        name: arm64EC_${{ steps.current-time.outputs.formattedTime }}_pdb
+        path: Bin/ARM64EC/Release (lite)/*.pdb
+
+  # Full build (hardware monitoring via OpenHardwareMonitorApi + LibreHardwareMonitorLib).
+  # The LHM assemblies are vendored in third_party/, so no NuGet restore is needed.
+  x64_full_build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Run msbuild
+      run: msbuild CheckIT.sln -p:configuration=Release -p:platform=x64 -p:platformToolset=v143
+
+    - name: Get current time
+      uses: josStorer/get-current-time@v2.0.2
+      id: current-time
+      with:
+        format: YYYYMMDD_HHmmss
+        utcOffset: "+08:00"
+
+    - name : Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: x64_${{ steps.current-time.outputs.formattedTime }}_CheckIT_full
+        if-no-files-found: error
+        path: |
+          Bin/x64/Release/CheckIT.exe
+          Bin/x64/Release/*.dll
+
+    - name : Upload pdb files
+      uses: actions/upload-artifact@v4
+      with:
+        name: x64_${{ steps.current-time.outputs.formattedTime }}_full_pdb
+        path: Bin/x64/Release/*.pdb
