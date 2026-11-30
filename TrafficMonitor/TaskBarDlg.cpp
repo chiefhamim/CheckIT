@@ -1082,6 +1082,10 @@ void CTaskBarDlg::OnHoverMove(CPoint point)
         if (m_modern_layout.HitTestDevice(point, device, group_rect, anchor, &group))
             key = static_cast<int>(device) * 1000 + group + 1;
     }
+    else if (HitTestClassicDevice(point, device, group_rect, anchor))
+    {
+        key = static_cast<int>(device) * 1000;
+    }
     else
     {
         GetClientRect(group_rect);
@@ -1762,7 +1766,12 @@ bool CTaskBarDlg::HitTestDetailGroup(CPoint point, DetailDevice& device, CPoint&
         return m_modern_layout.HitTestDevice(point, device, group_rect, anchor, group);
     }
     if (!theApp.m_taskbar_data.laptop_mode)
-        return false;
+    {
+        if (group != nullptr)
+            *group = -1;
+        CRect group_rect;
+        return HitTestClassicDevice(point, device, group_rect, anchor);
+    }
     auto device_for = [](DisplayItem type, DetailDevice& out) -> bool
     {
         switch (type)
@@ -1799,6 +1808,44 @@ bool CTaskBarDlg::HitTestDetailGroup(CPoint point, DetailDevice& device, CPoint&
     else if (mask & TaskBarSettingData::LAPTOP_ITEM_BOARD) device = DetailDevice::BOARD;
     else device = DetailDevice::NET;
     anchor = client.CenterPoint();
+    return true;
+}
+
+bool CTaskBarDlg::HitTestClassicDevice(CPoint point, DetailDevice& device, CRect& group_rect, CPoint& anchor) const
+{
+    //Classic: each item belongs to a device (CPU usage / temperature / frequency -> CPU, ...); the hover card and the
+    //details anchor on the area of all the items of that device
+    auto device_for = [](DisplayItem type, DetailDevice& out) -> bool
+    {
+        switch (type)
+        {
+        case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: out = DetailDevice::CPU; return true;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: out = DetailDevice::GPU; return true;
+        case TDI_MEMORY: out = DetailDevice::RAM; return true;
+        case TDI_MAIN_BOARD_TEMP: out = DetailDevice::BOARD; return true;
+        case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: out = DetailDevice::NET; return true;
+        default: return false;
+        }
+    };
+    bool found = false;
+    for (const auto& entry : m_item_rects)
+    {
+        if (!entry.first.IsPlugin() && !entry.second.IsRectEmpty() && entry.second.PtInRect(point) && device_for(entry.first.ItemType(), device))
+        {
+            found = true;
+            break;
+        }
+    }
+    if (!found)
+        return false;
+    group_rect.SetRectEmpty();
+    for (const auto& entry : m_item_rects)
+    {
+        DetailDevice other{};
+        if (!entry.first.IsPlugin() && !entry.second.IsRectEmpty() && device_for(entry.first.ItemType(), other) && other == device)
+            group_rect.UnionRect(group_rect, entry.second);
+    }
+    anchor = group_rect.CenterPoint();
     return true;
 }
 

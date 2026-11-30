@@ -345,7 +345,8 @@ protected:
 
     // Details flyout (DetailFlyout.h): a click on a device group of a modern style toggles its details
 protected:
-    bool HitTestDetailGroup(CPoint point, DetailDevice& device, CPoint& anchor, int* group = nullptr) const;     // anchor: client px
+    bool HitTestDetailGroup(CPoint point, DetailDevice& device, CPoint& anchor, int* group = nullptr) const;
+    bool HitTestClassicDevice(CPoint point, DetailDevice& device, CRect& group_rect, CPoint& anchor) const;     // Classic: the device under the point, all its items' area     // anchor: client px
     bool ToggleDetailFlyout(CPoint point);      // on a left-button up; true: the click opened or closed a flyout
 public:
     // The context menu's Details > item: the flyout of `device` at its ring (or where the menu opened, `menu_point`, screen px)
