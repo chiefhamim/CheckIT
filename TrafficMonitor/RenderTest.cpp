@@ -424,10 +424,33 @@ namespace
     };
 
     Readings IdleReadings() { return { 1, 22, 0, 0, 36.f, 33.f, 33.f, 31.f, 30.f, 3.81f, 120, 2150, 12 * MB, 85 * MB }; }
+    // CHECKIT_RENDER_FRAME=<n> (website demo): frame n of a looping sequence around the typical readings; 0 or unset = typical
+    int RenderFrame()
+    {
+        wchar_t buf[16]{};
+        return ::GetEnvironmentVariableW(L"CHECKIT_RENDER_FRAME", buf, 16) ? _wtoi(buf) : 0;
+    }
     Readings TypicalReadings()
     {
-        return { 12, 48, 3, 3, 52.f, 42.f, 40.f, 44.f, 38.f, 4.62f,
+        Readings r{ 12, 48, 3, 3, 52.f, 42.f, 40.f, 44.f, 38.f, 4.62f,
             static_cast<unsigned long long>(std::llround(2.69 * MB)), static_cast<unsigned long long>(std::llround(377.3 * KB)), 1229 * MB, 8908 * MB };
+        const int k = RenderFrame();
+        if (k > 0)
+        {
+            const double a = k * 0.9;
+            auto clampi = [](double v) { return (std::max)(1, (std::min)(99, static_cast<int>(std::lround(v)))); };
+            r.cpu = clampi(12 + 9 * std::sin(a) + 5 * std::sin(a * 2.3));
+            r.gpu = clampi(3 + 4 * (1 + std::sin(a * 1.7 + 1)));
+            r.ram = clampi(48 + 1.5 * std::sin(a * 0.5));
+            r.hdd = clampi(3 + 2 * (1 + std::sin(a * 1.3 + 2)));
+            r.cpu_t = static_cast<float>(std::lround(52 + 4 * std::sin(a * 0.8)));
+            r.gpu_t = static_cast<float>(std::lround(42 + 2 * std::sin(a * 0.6 + 1)));
+            r.mb_t = static_cast<float>(std::lround(44 + 1 * std::sin(a * 0.4)));
+            r.freq = static_cast<float>(std::lround((4.62 + 0.3 * std::sin(a * 1.1)) * 100) / 100.0);
+            r.down = static_cast<unsigned long long>(std::llround((2.69 + 1.9 * std::sin(a * 1.2) + 0.8 * std::sin(a * 3.1)) * MB * 0.999 + 0.15 * MB));
+            r.up = static_cast<unsigned long long>(std::llround((377.3 + 260 * std::sin(a * 1.5 + 2)) * KB));
+        }
+        return r;
     }
     Readings MaxReadings()
     {
@@ -478,12 +501,14 @@ namespace
         {
             if (value < 0)
                 return value;
-            const double f = 1.0 + (Wobble(t, TICKS, seed) - 1.0) * depth;
+            const int k = RenderFrame();     // later frames scroll the history along
+            const double f = 1.0 + (Wobble(t + k, TICKS + k, seed) - 1.0) * depth;
             return (std::max)(0, (std::min)(100, static_cast<int>(std::lround(value * f))));
         };
         auto temperature = [](float value, int t, int seed)
         {
-            return value <= 0.f ? value : value * static_cast<float>(1.0 + (Wobble(t, TICKS, seed) - 1.0) * 0.08);
+            const int k = RenderFrame();
+            return value <= 0.f ? value : value * static_cast<float>(1.0 + (Wobble(t + k, TICKS + k, seed) - 1.0) * 0.08);
         };
         for (int t = 0; t < TICKS; t++)
         {
