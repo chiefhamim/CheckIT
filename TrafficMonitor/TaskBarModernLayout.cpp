@@ -74,7 +74,7 @@ namespace
     constexpr BYTE RING_TRACK_ALPHA = 64;               // 25 %
     constexpr BYTE CAPSULE_FILL_ALPHA_DARK = 15;        // white 6 %
     constexpr BYTE CAPSULE_FILL_ALPHA_LIGHT = 13;       // black 5 %
-    constexpr BYTE CAPSULE_LINE_ALPHA_DARK = 20, CAPSULE_LINE_ALPHA_LIGHT = 15;     // effect/hairline: 8 % / 6 %
+    constexpr BYTE CAPSULE_LINE_ALPHA_DARK = 36, CAPSULE_LINE_ALPHA_LIGHT = 36;     // 14 %
     //The tile sparkline lies under the speed text: a soft area only. An outline (even a faint one) cut through the
     //digits and made them harder to read, so it has none here.
     constexpr BYTE TILE_SPARK_FILL_DARK = 26, TILE_SPARK_FILL_LIGHT = 24;
@@ -102,8 +102,8 @@ namespace
     constexpr float SPARK_TEXT_GAP = 6.f, SPARK_TEXT_GAP_TIGHT = 3.f;
     constexpr float SPARK_GAP = 8.f, SPARK_GAP_TIGHT = 5.f;
     constexpr float SPARK_STROKE = 1.4f;
-    constexpr BYTE SPARK_BOX_ALPHA = 0;                 // refined: no box, the area alone
-    constexpr BYTE SPARK_AREA_ALPHA = 51;               // 20 %
+    constexpr BYTE SPARK_BOX_ALPHA = 20;                // 8 %
+    constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 %
     constexpr float SPARK_MIN_SCALE = 10.f;             // the graph's top: max(10, peak x 1.3)
     constexpr float SPARK_HEADROOM = 1.3f;
     // Minimal: two lines per device like Classic (the value over the temperature), a small colour dot before them; the
@@ -132,29 +132,6 @@ namespace
     constexpr float COLUMN_TEMP_GAP = 3.5f;              // between the label and the temperature beside it
     constexpr float COLUMN_LINE_GAP_2 = 3.f;            // value baseline to the temperature's cap height
     constexpr float COLUMN_GAP = 9.f, COLUMN_GAP_TIGHT = 6.f;
-    // Refined v1.2 neutrals (Figma "CheckIT" variables), flattened over the Windows 11 taskbar (#1C1C1C / #F3F3F3):
-    // text/secondary, text/tertiary (white 53 % / black 45 %), state/warn, state/critical, effect/track (white 12 % / black 10 %)
-    COLORREF RefinedSecondaryText(bool light) { return light ? RGB(0x5F, 0x5F, 0x5F) : RGB(0xC8, 0xC8, 0xC8); }
-    COLORREF RefinedWarn(bool light) { return light ? RGB(0x9D, 0x5D, 0x00) : RGB(0xFF, 0xC8, 0x3D); }
-    COLORREF RefinedCritical(bool light) { return light ? RGB(0xC4, 0x2B, 0x1C) : RGB(0xFF, 0x6B, 0x6B); }
-    COLORREF RefinedNeutral(bool light) { return light ? RGB(0, 0, 0) : RGB(0xFF, 0xFF, 0xFF); }
-    BYTE RefinedTrackAlpha(bool light) { return light ? 26 : 31; }             // 10 % / 12 %
-    BYTE RefinedSubtleFillAlpha(bool light) { return light ? 10 : 15; }        // 4 % / 6 %
-    BYTE RefinedHairlineAlpha(bool light) { return light ? 15 : 20; }          // 6 % / 8 %
-    // Alerts colour only the number: usage warn >= 75 %, critical >= 90 %; temperature warn >= 80 C, critical >= 90 C
-    COLORREF UsageAlert(int usage, COLORREF normal, bool light)
-    {
-        if (usage >= 90) return RefinedCritical(light);
-        if (usage >= 75) return RefinedWarn(light);
-        return normal;
-    }
-    COLORREF TemperatureAlert(float temperature, COLORREF normal, bool light)
-    {
-        if (temperature >= 90.f) return RefinedCritical(light);
-        if (temperature >= 80.f) return RefinedWarn(light);
-        return normal;
-    }
-
     bool IsUsageItem(DisplayItem item)
     {
         return item == TDI_CPU || item == TDI_MEMORY || item == TDI_GPU_USAGE || item == TDI_HDD_USAGE;
@@ -1177,7 +1154,7 @@ void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line&
         //A primary temperature takes the temperature scale colour
         COLORREF color = GetValueColor();
         if (IsTemperatureItem(item) && GetTemperatureValue(item) > 0.f && IsReactive(group))
-            color = TemperatureAlert(GetTemperatureValue(item), color, m_settings.light);
+            color = GetTemperatureColor(GetTemperatureValue(item));
         line.runs.push_back({ text, ROLE_VALUE, color, item });
         return;
     }
@@ -1193,10 +1170,7 @@ void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line&
         number = SampleNumber(number, ROLE_VALUE);
         unit = WidestUnit(unit, ROLE_UNIT);
     }
-    COLORREF number_color = GetValueColor();
-    if (!sample && IsUsageItem(item) && IsReactive(group))
-        number_color = UsageAlert(GetUsageValue(item), number_color, m_settings.light);
-    line.runs.push_back({ number, ROLE_VALUE, number_color, item });
+    line.runs.push_back({ number, ROLE_VALUE, GetValueColor(), item });
     if (!unit.empty())
         line.runs.push_back({ unit, ROLE_UNIT, GetUnitColor(), item, UNIT_GAP * m_sp.scale });
 }
@@ -1246,7 +1220,7 @@ void CTaskBarModernLayout::AddSecondaryRuns(const Group& group, size_t first, bo
         if (!line.runs.empty())
             line.runs.push_back({ L" · ", ROLE_SECONDARY, GetUnitColor() });
         const float temperature = theApp.m_memory_temperature;
-        line.runs.push_back({ GetTemperatureText(temperature, sample), ROLE_SECONDARY, IsReactive(group) ? GetTemperatureColor(temperature) : RefinedSecondaryText(m_settings.light), TDI_MEMORY });
+        line.runs.push_back({ GetTemperatureText(temperature, sample), ROLE_SECONDARY, IsReactive(group) ? GetTemperatureColor(temperature) : GetUnitColor(), TDI_MEMORY });
     }
 }
 
@@ -1276,7 +1250,7 @@ void CTaskBarModernLayout::AddNetRuns(DisplayItem item, bool sample, Line& line)
     line.right_from = line.runs.size();
     line.runs.push_back({ number, ROLE_VALUE, net_color, item });
     if (!unit.empty())
-        line.runs.push_back({ unit, ROLE_UNIT, GetUnitColor(), item, NET_UNIT_GAP * m_sp.scale });     //refined: the number in the arrow colour, the unit neutral
+        line.runs.push_back({ unit, ROLE_UNIT, net_color, item, NET_UNIT_GAP * m_sp.scale });
 }
 
 void CTaskBarModernLayout::AddNetRingRuns(DisplayItem item, bool sample, Line& line) const
@@ -1314,7 +1288,7 @@ void CTaskBarModernLayout::AddNetRingRuns(DisplayItem item, bool sample, Line& l
     number_run.box = MeasureText(ROLE_VALUE, widest_number);
     line.runs.push_back(number_run);
     if (!unit.empty())
-        line.runs.push_back({ unit, ROLE_UNIT, GetUnitColor(), item, MeasureText(ROLE_VALUE, L" ") });
+        line.runs.push_back({ unit, ROLE_UNIT, net_color, item, MeasureText(ROLE_VALUE, L" ") });
 }
 
 COLORREF CTaskBarModernLayout::GetNetColor(DisplayItem item) const
@@ -1455,7 +1429,7 @@ int CTaskBarModernLayout::BuildLines(const Group& group, bool sample, Line lines
         std::wstring text = (live.valid2 ? live.text2 : std::wstring(L"--"));
         if (sample)
             text = SampleNumber(live.valid2 ? live.text2 : std::wstring(L"000"), ROLE_SECONDARY);
-        COLORREF color = RefinedSecondaryText(m_settings.light);
+        COLORREF color = GetUnitColor();
         if (live.valid2 && live.type2 == RingSensorKind::Temperature && IsReactive(group))
             color = GetTemperatureColor(live.value2);
         line.runs.push_back({ text, ROLE_SECONDARY, color, primary });
@@ -1559,7 +1533,7 @@ COLORREF CTaskBarModernLayout::GetAccentColor(GroupKind kind) const
     case GroupKind::GPU: return GetItemColor(TDI_GPU_USAGE);
     case GroupKind::RAM: return GetItemColor(TDI_MEMORY);
     case GroupKind::DISK: return GetItemColor(TDI_HDD_USAGE);
-    case GroupKind::BOARD: return GetBoardColor();      //refined: graphics keep the device colour; alerts colour the number only
+    case GroupKind::BOARD: return GetHeatRingColor(theApp.m_main_board_temperature);     //no brand colour: its temperature
     case GroupKind::TODAY: return GetItemColor(TDI_TODAY_TRAFFIC);
     default: return GetItemColor(TDI_DOWN);
     }
@@ -1592,7 +1566,8 @@ COLORREF CTaskBarModernLayout::GetAccentColor(const Group& group) const
     if (cfg == nullptr)
         return GetAccentColor(group.kind);
     if (group.kind == GroupKind::BOARD && cfg->reactive && !group.primary_sensor)
-        return cfg->custom_color ? ReadableColor(cfg->color, m_settings.light, GRAPHIC_CONTRAST) : GetBoardColor();
+        return (cfg->custom_color && theApp.m_main_board_temperature < 65.f) ? ReadableColor(cfg->color, m_settings.light, GRAPHIC_CONTRAST)
+            : GetHeatRingColor(theApp.m_main_board_temperature);
     return GetDeviceColor(group);
 }
 
@@ -1602,16 +1577,16 @@ COLORREF CTaskBarModernLayout::GetCustomValueColor(const Group& group, const Rin
     if (!value.valid || !IsReactive(group))
         return GetValueColor();
     if (value.type == RingSensorKind::Temperature)
-        return TemperatureAlert(value.value, GetValueColor(), m_settings.light);
+        return GetTemperatureColor(value.value);
     if (IsLoadLike(value.type))
-        return UsageAlert(static_cast<int>(value.value), GetValueColor(), m_settings.light);
+        return group.kind == GroupKind::RAM ? GetRamUsageColor(static_cast<int>(value.value)) : GetUsageColor(static_cast<int>(value.value));
     return GetValueColor();
 }
 
 COLORREF CTaskBarModernLayout::GetSecondaryColor(const Group& group, DisplayItem item) const
 {
     if (!IsReactive(group))
-        return RefinedSecondaryText(m_settings.light);
+        return GetUnitColor();
     return GetSecondaryColor(item);
 }
 
@@ -1620,21 +1595,29 @@ COLORREF CTaskBarModernLayout::GetSecondaryColor(DisplayItem item) const
     //Temperatures by heat band; other secondary values (frequency) in the neutral grey
     if (IsTemperatureItem(item))
         return GetTemperatureColor(GetTemperatureValue(item));
-    return RefinedSecondaryText(m_settings.light);
+    return GetUnitColor();
 }
 
 COLORREF CTaskBarModernLayout::GetLabelColor(const Group& group) const
 {
-    //Refined v1.2: the accent lives on the graphic only; labels are neutral. Rings: the label is the line's main text
-    //(primary); Bars, Sparkline, Meter: secondary; small labels under or beside a value (Tiles, Capsule, Gauge,
-    //Columns): tertiary.
-    (void)group;
-    switch (m_settings.style)
+    //Group labels carry a soft tint of the device colour: CPU red, GPU green, RAM blue, MB violet.
+    //Dark taskbar: the colour lifted towards white (pastel); light taskbar: the darker, text-safe colour itself
+    COLORREF accent{};
+    const RingGroupConfig* cfg = GetConfig(group);
+    if ((cfg != nullptr && cfg->custom_color) || group.custom)
+        return ReadableColor(LabelTint(GetDeviceColor(group), m_settings.light), m_settings.light, TEXT_CONTRAST);
+    switch (group.kind)
     {
-    case TASKBAR_STYLE_RINGS: return GetValueColor();
-    case TASKBAR_STYLE_BARS: case TASKBAR_STYLE_SPARKLINE: case TASKBAR_STYLE_METER: return RefinedSecondaryText(m_settings.light);
-    default: return GetUnitColor();
+    case GroupKind::CPU: case GroupKind::GPU: case GroupKind::RAM: case GroupKind::DISK:
+        accent = GetAccentColor(group.kind);
+        break;
+    case GroupKind::BOARD:
+        accent = GetBoardColor();
+        break;
+    default:
+        return m_settings.light ? RGB(0x2A, 0x2A, 0x33) : RGB(0xE8, 0xEA, 0xF0);
     }
+    return LabelTint(accent, m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::LabelTint(COLORREF accent, bool light)
@@ -1747,7 +1730,7 @@ COLORREF CTaskBarModernLayout::GetBoardColor() const
 
 COLORREF CTaskBarModernLayout::BoardColor(bool light)
 {
-    return light ? RGB(0x6B, 0x3F, 0xD1) : RGB(0xB0, 0x9D, 0xFB);     //refined accent/mb
+    return light ? RGB(0x6D, 0x28, 0xD9) : RGB(0xA7, 0x8B, 0xFA);
 }
 
 namespace
@@ -1799,10 +1782,7 @@ namespace
 
 COLORREF CTaskBarModernLayout::GetTemperatureColor(float temperature) const
 {
-    //Taskbar (refined): secondary text, warn / critical colours from 80 / 90 C (the flyouts keep the full heat scale)
-    if (temperature <= 0.f)
-        return GetUnitColor();      //no reading
-    return TemperatureAlert(static_cast<float>(static_cast<int>(temperature)), RefinedSecondaryText(m_settings.light), m_settings.light);
+    return TemperatureColor(temperature, m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::TemperatureColor(float temperature, bool light)
@@ -1814,8 +1794,7 @@ COLORREF CTaskBarModernLayout::TemperatureColor(float temperature, bool light)
 
 COLORREF CTaskBarModernLayout::GetUsageColor(int usage) const
 {
-    //Taskbar (refined): the value colour, warn / critical from 75 / 90 %
-    return UsageAlert(usage, GetValueColor(), m_settings.light);
+    return UsageColor(usage, m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::UsageColor(int usage, bool light)
@@ -1827,7 +1806,7 @@ COLORREF CTaskBarModernLayout::UsageColor(int usage, bool light)
 
 COLORREF CTaskBarModernLayout::GetRamUsageColor(int usage) const
 {
-    return UsageAlert(usage, GetValueColor(), m_settings.light);
+    return RamUsageColor(usage, m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::RamUsageColor(int usage, bool light)
@@ -1839,8 +1818,7 @@ COLORREF CTaskBarModernLayout::RamUsageColor(int usage, bool light)
 
 COLORREF CTaskBarModernLayout::GetHeatRingColor(float temperature) const
 {
-    (void)temperature;
-    return GetBoardColor();     //refined: the ring keeps the device colour; the number shows the alert
+    return HeatRingColor(temperature, m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::HeatRingColor(float temperature, bool light)
@@ -1863,7 +1841,7 @@ COLORREF CTaskBarModernLayout::GetUnitColor() const
 
 COLORREF CTaskBarModernLayout::UnitColor(bool light)
 {
-    return light ? RGB(0x86, 0x86, 0x86) : RGB(0x94, 0x94, 0x94);     //text/tertiary over the taskbar
+    return light ? RGB(0x52, 0x52, 0x5B) : RGB(0xB4, 0xB9, 0xC6);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2209,7 +2187,7 @@ void CTaskBarModernLayout::DrawRing(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
     dc->GetTransform(&base);
     dc->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale) * D2D1::Matrix3x2F::Translation(group.ring_cx, group.ring_cy) * D2D1::Matrix3x2F::ReinterpretBaseType(&base)[0]);
     const D2D1_ELLIPSE circle = D2D1::Ellipse(D2D1::Point2F(0.f, 0.f), radius, radius);
-    dc->DrawEllipse(circle, drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)), stroke);     //refined: a neutral track
+    dc->DrawEllipse(circle, drawer.GetSolidBrush(color, RING_TRACK_ALPHA), stroke);
     if (percent >= 100)
     {
         dc->DrawEllipse(circle, drawer.GetSolidBrush(color, 255), stroke);
@@ -2322,6 +2300,8 @@ void CTaskBarModernLayout::DrawLineAt(ID2D1DeviceContext* dc, CTaskBarDlgDrawCom
     float right_width = 0.f;
     for (size_t i = line.right_from; i < line.runs.size(); i++)
         right_width += line.runs[i].gap_before + MeasureRun(line.runs[i]);
+    const bool tiles = (m_settings.style == TASKBAR_STYLE_TILES);
+    const COLORREF tile_accent = tiles ? GetAccentColor(group) : 0;
     float x = text_x;
     for (size_t i = 0; i < line.runs.size(); i++)
     {
@@ -2333,7 +2313,12 @@ void CTaskBarModernLayout::DrawLineAt(ID2D1DeviceContext* dc, CTaskBarDlgDrawCom
         if (entry == nullptr)
             continue;
         const float box_offset = (std::max)(0.f, run.box - entry->width);      //right-aligned in its box
-        const COLORREF draw_color = run.color;
+        COLORREF draw_color = run.color;
+        if (tiles)
+        {
+            const float target_ratio = (run.role == ROLE_LABEL_SMALL) ? 3.05f : 4.55f;
+            draw_color = EnsureTileContrast(group, tile_accent, draw_color, target_ratio);
+        }
         dc->DrawTextLayout(D2D1::Point2F(x + box_offset, baseline - entry->baseline), entry->layout.Get(), drawer.GetSolidBrush(draw_color, 255));
         x += box_offset + entry->width;
     }
@@ -2388,8 +2373,9 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
         {
             const D2D1_RECT_F tile{ group.left + border / 2.f, inset + border / 2.f, group.right - border / 2.f, height - inset - border / 2.f };
             const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(tile, m_sp.tile_radius, m_sp.tile_radius);
-            //Refined v1.2: a neutral card (effect/subtle-fill + effect/hairline); the accent is on the ring only
-            dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(RefinedNeutral(light), RefinedSubtleFillAlpha(light)));
+            const COLORREF tile_base = light ? TILE_BASE_LIGHT : TILE_BASE_DARK;
+            dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(tile_base, light ? TILE_BASE_ALPHA_LIGHT : TILE_BASE_ALPHA_DARK));
+            dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(accent, light ? TILE_FILL_ALPHA_LIGHT : TILE_FILL_ALPHA_DARK));
             if (group.kind == GroupKind::NET && draw_sparkline)
             {
                 //Speed history as the tile's background, clipped to its rounded shape
@@ -2405,7 +2391,9 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                     dc->PopLayer();
                 }
             }
-            dc->DrawRoundedRectangle(rounded, drawer.GetSolidBrush(RefinedNeutral(light), RefinedHairlineAlpha(light)), border);
+            const COLORREF ring_and_border = EnsureTileContrast(group, accent, accent, GRAPHIC_CONTRAST);
+            dc->DrawRoundedRectangle(rounded, drawer.GetSolidBrush(ring_and_border, light ? TILE_BORDER_ALPHA_LIGHT : TILE_BORDER_ALPHA_DARK), border);
+            accent = ring_and_border;
         }
 
         if (group.ring && style != TASKBAR_STYLE_CAPSULE)
@@ -2420,7 +2408,7 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                 const int percent = (live.valid && live.percent >= 0.f) ? static_cast<int>(std::lround(live.percent)) : 0;
                 DrawRing(dc, drawer, group, GetRingRadius(), accent, (std::max)(0, (std::min)(percent, 100)));
                 if (style == TASKBAR_STYLE_RINGS && group.custom && !group.ring_number)
-                    DrawRingIcon(dc, drawer, group, group.ring_icon, accent);
+                    DrawRingIcon(dc, drawer, group, group.ring_icon, GetLabelColor(group));
                 else if (style == TASKBAR_STYLE_TILES)
                     DrawRingIcon(dc, drawer, group, group.custom ? group.ring_icon : group.icon, accent);
                 else if (style == TASKBAR_STYLE_RINGS && !group.custom && live.valid && !IsLoadLike(live.type))
@@ -2437,7 +2425,7 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                     case RingSensorKind::Throughput: icon = ICON_DRIVE; break;
                     default: break;
                     }
-                    DrawRingIcon(dc, drawer, group, icon, accent);
+                    DrawRingIcon(dc, drawer, group, icon, GetLabelColor(group));
                 }
             }
             else if (group.temp_ring)
@@ -2445,8 +2433,8 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                 //Temperature gauge: 0-100 °C, in the heat colour (no reading: an empty track), a thermometer inside
                 const float temperature = GetTemperatureValue(group.items.front());
                 const int percent = (temperature <= 0 ? 0 : (std::min)(static_cast<int>(temperature), 100));
-                DrawRing(dc, drawer, group, GetRingRadius(), accent, percent);
-                DrawRingIcon(dc, drawer, group, ICON_THERMOMETER, accent);
+                DrawRing(dc, drawer, group, GetRingRadius(), GetConfig(group) != nullptr ? accent : GetHeatRingColor(temperature), percent);
+                DrawRingIcon(dc, drawer, group, ICON_THERMOMETER, style == TASKBAR_STYLE_TILES ? accent : GetLabelColor(group));
             }
             else
             {
@@ -2629,7 +2617,7 @@ void CTaskBarModernLayout::AddCellSecondaryRuns(const Group& group, bool sample,
     std::wstring text = (live.valid2 ? live.text2 : std::wstring(L"--"));
     if (sample)
         text = SampleNumber(live.valid2 ? live.text2 : std::wstring(L"000"), ROLE_SECONDARY);
-    COLORREF color = RefinedSecondaryText(m_settings.light);
+    COLORREF color = GetUnitColor();
     if (live.valid2 && live.type2 == RingSensorKind::Temperature && IsReactive(group))
         color = GetTemperatureColor(live.value2);
     line.runs.push_back({ text, ROLE_SECONDARY, color, group.items.empty() ? -1 : static_cast<int>(group.items.front()) });
@@ -3069,7 +3057,7 @@ void CTaskBarModernLayout::DrawLevelBar(ID2D1DeviceContext* dc, CTaskBarDlgDrawC
         return;
     const float thickness = vertical ? w : h;
     const float radius = thickness / 2.f;
-    dc->FillRoundedRectangle(D2D1::RoundedRect(rect, radius, radius), drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)));
+    dc->FillRoundedRectangle(D2D1::RoundedRect(rect, radius, radius), drawer.GetSolidBrush(color, RING_TRACK_ALPHA));
     if (level <= 0.f)
         return;
     D2D1_RECT_F fill{ rect };
@@ -3186,7 +3174,7 @@ void CTaskBarModernLayout::DrawGauge(ID2D1DeviceContext* dc, CTaskBarDlgDrawComm
     dc->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale) * D2D1::Matrix3x2F::Translation(group.ring_cx, group.ring_cy) * D2D1::Matrix3x2F::ReinterpretBaseType(&base)[0]);
     ID2D1PathGeometry* p_track = GetHalfArcGeometry(radius, 1000);
     if (p_track != nullptr)
-        dc->DrawGeometry(p_track, drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)), GAUGE_STROKE, m_p_round_stroke.Get());
+        dc->DrawGeometry(p_track, drawer.GetSolidBrush(color, RING_TRACK_ALPHA), GAUGE_STROKE, m_p_round_stroke.Get());
     if (level > 0.f)
     {
         //Any reading at all shows a short stub
@@ -3306,7 +3294,7 @@ void CTaskBarModernLayout::DrawCell(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
                 if (i < lit)
                     dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(accent, 255));
                 else
-                    dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(RefinedNeutral(m_settings.light), RefinedTrackAlpha(m_settings.light)));
+                    dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(accent, RING_TRACK_ALPHA));
             }
         }
         break;

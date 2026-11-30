@@ -35,9 +35,6 @@ public:
     // "Vivid" colour style: per-metric label colours (light variant for light taskbars, dark variant for dark ones)
     static COLORREF GetVividMetricColor(const CommonDisplayItem& item, bool light);
     static COLORREF GetVividValueColor(bool light);
-    static COLORREF GetVividLabelColor(const CommonDisplayItem& item, bool light);
-    static COLORREF GetVividItemValueColor(const CommonDisplayItem& item, bool light);
-    static bool MigrateVividColors(std::map<CommonDisplayItem, TaskbarItemColor>& colors);    // old Vivid preset colours -> refined
     static void GetVividStyle(bool light, TaskBarStyleData& data);
     static std::wstring GetVividTextColorString(bool light);   // colour list in the format of LoadTaskbarWndColors
     static CString GetStyleName(int index);                     // name shown in the preset menus
