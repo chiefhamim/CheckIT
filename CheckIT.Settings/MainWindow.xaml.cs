@@ -180,7 +180,25 @@ public sealed partial class MainWindow : Window
     private static Page CreatePage(string tag)
     {
         var type = PageType(tag);
-        return type != null ? (Page)Activator.CreateInstance(type)! : new PlaceholderPage(tag);
+        var page = type != null ? (Page)Activator.CreateInstance(type)! : new PlaceholderPage(tag);
+        // Rows with switches / number boxes / drop-downs but no accessible name: name them after the row title
+        page.Loaded += (s, e) => AccessibleNames.Apply(page);
+        // Rows shown later (advanced options, lists filled on demand): name them too, at most once per layout burst
+        bool queued = false;
+        long last = 0;
+        page.LayoutUpdated += (s, e) =>
+        {
+            if (queued || Environment.TickCount64 - last < 500)
+                return;
+            queued = true;
+            page.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                queued = false;
+                last = Environment.TickCount64;
+                AccessibleNames.Apply(page);
+            });
+        };
+        return page;
     }
 
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

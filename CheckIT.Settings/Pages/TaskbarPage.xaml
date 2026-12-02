@@ -130,9 +130,14 @@
                 </tk:SettingsCard>
                 <tk:SettingsCard x:Name="RowBackColor" Header="Background color">
                     <tk:SettingsCard.Description>
-                        <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,4,0,0">
-                            <CheckBox x:Name="TransparentCheck" Content="Transparent background" MinWidth="0" Click="Transparent_Click" />
-                            <CheckBox x:Name="AutoBackColorCheck" Content="Match the taskbar color" MinWidth="0" Click="OnChanged" />
+                        <StackPanel Spacing="4" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="24">
+                                <CheckBox x:Name="TransparentCheck" Content="Transparent background" MinWidth="0" Click="Transparent_Click" />
+                                <CheckBox x:Name="AutoBackColorCheck" Content="Match the taskbar color" MinWidth="0" Click="OnChanged" />
+                            </StackPanel>
+                            <TextBlock x:Name="ModernBackNote" Visibility="Collapsed" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="Only the Classic style uses these. The other styles always draw on a transparent background with Direct2D." />
                         </StackPanel>
                     </tk:SettingsCard.Description>
                     <Button x:Name="BackColorButton" Style="{StaticResource TaskbarSwatchButtonStyle}" Click="BackColor_Click">

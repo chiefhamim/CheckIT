@@ -207,6 +207,7 @@ public sealed partial class RingsPage : Page, ISettingsPage
     {
         _loading++;
         _displayItems = _displayItemsSaved = ini.GetInt("task_bar", "tbar_display_item", RingsConfig.DefaultDisplayItems);
+        _autoAddedItems.Clear();
         _itemOrder = ini.Get("task_bar", "item_order", "");
         _todayLabel = RingsConfig.GetString(ini, "task_bar", "today_traffic_string", Loc.T("IDS_TRAFFIC_USED_TODAY", "Today's traffic") + " ");
         _netFullScale = _netFullScaleSaved = ulong.TryParse(RingsConfig.GetString(ini, "task_bar", "net_ring_full_scale", "0"), out var net) ? net : 0;
@@ -289,6 +290,9 @@ public sealed partial class RingsPage : Page, ISettingsPage
 
     private static bool UsesSensorPanel(RingKind kind) =>
         kind is RingKind.Cpu or RingKind.Gpu or RingKind.Ram or RingKind.Board or RingKind.Disk or RingKind.Sensor;
+
+    // Taskbar items a ring tick turned on in this session (taken back when the same ring is unticked)
+    private readonly Dictionary<RingKind, int> _autoAddedItems = new();
 
     private bool HasDisplayedItem(RingKind kind)
     {
@@ -559,8 +563,18 @@ public sealed partial class RingsPage : Page, ISettingsPage
             // A device ring with nothing on the taskbar: turn on its main item(s), so ticking it shows it
             int[] items = RingsConfig.ItemsOfKind(g.Kind);
             int[] turnOn = g.Kind == RingKind.Net ? new[] { RingsConfig.TDI_UP, RingsConfig.TDI_DOWN } : items.Take(1).ToArray();
+            int added = 0;
             foreach (int item in turnOn)
-                _displayItems |= 1 << item;
+                added |= (1 << item) & ~_displayItems;
+            _displayItems |= added;
+            _autoAddedItems[g.Kind] = added;
+        }
+        else if (!enabled && _autoAddedItems.TryGetValue(g.Kind, out int added))
+        {
+            // Unticking right after ticking: take back the item(s) the tick turned on, so on -> off leaves the
+            // settings as they were (before, the taskbar item stayed on and only the ring group was disabled)
+            _displayItems &= ~added;
+            _autoAddedItems.Remove(g.Kind);
         }
         MarkRingsChanged();
         RefreshList();
