@@ -62,3 +62,22 @@ Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
 $size = (Get-Item $zip).Length / 1MB
 Write-Host ("Built {0} ({1:N1} MB)" -f $zip, $size)
+
+# Core: the same portable folder without the Settings app (its own .NET 10 + WinUI runtime is most of the size).
+# CheckIT then opens its built-in classic Options dialog instead.
+$core = "$root\Bin\portable-core\CheckIT"
+Remove-Item -Recurse -Force "$root\Bin\portable-core" -ErrorAction SilentlyContinue
+Copy-Item $stage $core -Recurse
+Remove-Item -Recurse -Force "$core\Settings"
+$readme = Get-Content "$core\README-PORTABLE.txt" -Raw
+$readme = $readme.Replace("CheckIT $version, portable", "CheckIT $version, core (portable, without the Settings app)") + @"
+
+Core: this build leaves out the Settings app and the .NET / WinUI runtime it carries (about 217 MB), so it is a
+few MB. Right-click the widget > Options opens CheckIT's built-in options dialog instead: the same settings in the
+older classic layout, without the style previews and search of the full Settings app.
+"@
+Set-Content "$core\README-PORTABLE.txt" $readme -Encoding utf8
+$corezip = "$here\output\CheckIT-$version-core-portable-x64.zip"
+Remove-Item $corezip -ErrorAction SilentlyContinue
+Compress-Archive -Path $core -DestinationPath $corezip -CompressionLevel Optimal
+Write-Host ("Built {0} ({1:N1} MB)" -f $corezip, ((Get-Item $corezip).Length / 1MB))
