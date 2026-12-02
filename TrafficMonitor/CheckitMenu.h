@@ -65,6 +65,7 @@
 #define ID_CM_LAPTOP_RAM        0xC644
 #define ID_CM_LAPTOP_BOARD      0xC645
 #define ID_CM_LAPTOP_NET        0xC646
+#define ID_CM_LAPTOP_FAN        0xC647      // the FAN ring on / off (full build; added when there is none)
 #define ID_CM_LAST              0xC6FF
 
 class CIniHelper;

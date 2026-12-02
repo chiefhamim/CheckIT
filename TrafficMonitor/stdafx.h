@@ -94,7 +94,7 @@ using std::ofstream;
 #define APP_NAME _T("CheckIT")
 #define TASKBAR_WINDOW_NAME _T("CheckITTaskbarWindow")
 #define APP_CLASS_NAME _T("CheckIT_prDCPu62EzpB9pxI") //程序主窗口的类名
-#define VERSION L"1.0.0"
+#define VERSION L"1.0.2"
 //ITrafficMonitor::GetVersion() for plugins: the TrafficMonitor release whose plugin interface CheckIT implements.
 //Plugins may compare it as a TrafficMonitor version, so it does not follow CheckIT's own version.
 #define TRAFFICMONITOR_COMPAT_VERSION L"1.86"

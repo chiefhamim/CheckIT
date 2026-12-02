@@ -11,7 +11,8 @@
 ;   - registers CheckIT's own sign-in task (CheckIT.exe --set-autorun) and removes it on uninstall
 
 #define AppName       "CheckIT"
-#define AppVersion    "1.0.0"
+#define AppVersion    "1.0.2"
+#define AppLabel      AppVersion       ; shown and in the file name (a pre-release adds a suffix, e.g. "1.0.2-beta.1")
 #define AppPublisher  "CheckIT"
 #define AppExe        "CheckIT.exe"
 #define MainWndClass  "CheckIT_prDCPu62EzpB9pxI"
@@ -33,7 +34,7 @@
 AppId={{12BD0B29-5DB8-44B3-8926-F8121F59E606}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppVerName={#AppName} {#AppVersion}
+AppVerName={#AppName} {#AppLabel}
 AppPublisher={#AppPublisher}
 AppCopyright=© 2026 {#AppPublisher}
 VersionInfoVersion={#AppVersion}.0
@@ -57,7 +58,7 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
 OutputDir=output
-OutputBaseFilename=CheckIT-{#AppVersion}-Setup-x64
+OutputBaseFilename=CheckIT-{#AppLabel}-Setup-x64
 ; CheckIT is closed gracefully in [Code]; a forced close loses unsaved history
 CloseApplications=no
 RestartIfNeededByRun=no

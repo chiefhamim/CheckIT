@@ -701,6 +701,12 @@ CString CTaskBarDlg::GetMouseTipsInfo()
         temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
         tip_info += temp;
     }
+    if (!IsItemShow(TDI_GPU_VRAM) && theApp.m_gpu_vram_usage >= 0)
+    {
+        temp.Format(_T("\r\n%s: %s / %s"), CommonDisplayItem(TDI_GPU_VRAM).GetItemName().GetString(),
+            CCommon::DataSizeToString(theApp.m_gpu_vram_used).GetString(), CCommon::DataSizeToString(theApp.m_gpu_vram_total).GetString());
+        tip_info += temp;
+    }
 
 #ifndef WITHOUT_TEMPERATURE
     CTrafficMonitorDlg* pMainWnd = dynamic_cast<CTrafficMonitorDlg*>(theApp.m_pMainWnd);
@@ -861,7 +867,7 @@ void CTaskBarDlg::CalculateWindowSize()
         if (m_classic_compact && !item.IsPlugin())
         {
             const DisplayItem type = item.ItemType();
-            if (type == TDI_CPU_TEMP || type == TDI_GPU_TEMP || type == TDI_HDD_TEMP || type == TDI_CPU_FREQ)
+            if (type == TDI_CPU_TEMP || type == TDI_GPU_TEMP || type == TDI_HDD_TEMP || type == TDI_CPU_FREQ || type == TDI_GPU_VRAM)
                 continue;
         }
         if (theApp.IsTaksbarItemDisplayed(item))
@@ -1349,7 +1355,10 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
             style_menu = sub_menu;
     }
     style_menu->CheckMenuRadioItem(ID_TASKBAR_STYLE_CLASSIC, ID_TASKBAR_STYLE_LAST, ID_TASKBAR_STYLE_CLASSIC + style, MF_BYCOMMAND);
-    const UINT modern_state = MF_BYCOMMAND | (IsModernStyleAvailable() ? MF_ENABLED : MF_GRAYED);
+    //Grey them only when Direct2D cannot work here; GDI / opaque settings are switched off when a style is picked (OnTaskbarStyle)
+    const bool modern_possible = IsModernStyleAvailable()
+        || (CTaskBarDlgDrawCommonSupport::CheckSupport() && theApp.m_taskbar_data.update_layered_window_error_code == 0);
+    const UINT modern_state = MF_BYCOMMAND | (modern_possible ? MF_ENABLED : MF_GRAYED);
     for (UINT id = ID_TASKBAR_STYLE_TILES; id <= ID_TASKBAR_STYLE_LAST; id++)
         pMenu->EnableMenuItem(id, modern_state);
 
@@ -1777,7 +1786,7 @@ bool CTaskBarDlg::HitTestDetailGroup(CPoint point, DetailDevice& device, CPoint&
         switch (type)
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: out = DetailDevice::CPU; return true;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: out = DetailDevice::GPU; return true;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: out = DetailDevice::GPU; return true;
         case TDI_MEMORY: out = DetailDevice::RAM; return true;
         case TDI_MAIN_BOARD_TEMP: out = DetailDevice::BOARD; return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: out = DetailDevice::NET; return true;
@@ -1820,7 +1829,7 @@ bool CTaskBarDlg::HitTestClassicDevice(CPoint point, DetailDevice& device, CRect
         switch (type)
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: out = DetailDevice::CPU; return true;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: out = DetailDevice::GPU; return true;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: out = DetailDevice::GPU; return true;
         case TDI_MEMORY: out = DetailDevice::RAM; return true;
         case TDI_MAIN_BOARD_TEMP: out = DetailDevice::BOARD; return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: out = DetailDevice::NET; return true;
@@ -2152,7 +2161,7 @@ bool CTaskBarDlg::HasRoundedUsageBar(const CommonDisplayItem& item) const
     }
     switch (item.ItemType())
     {
-    case TDI_CPU: case TDI_MEMORY: case TDI_GPU_USAGE: case TDI_HDD_USAGE:
+    case TDI_CPU: case TDI_MEMORY: case TDI_GPU_USAGE: case TDI_HDD_USAGE: case TDI_GPU_VRAM:
     case TDI_CPU_TEMP: case TDI_GPU_TEMP: case TDI_HDD_TEMP: case TDI_MAIN_BOARD_TEMP:
         return data.show_status_bar;
     case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED:
@@ -2329,7 +2338,7 @@ int CTaskBarDlg::LayoutModernItems(const CTaskBarModernLayout::Settings& setting
         if (m_modern_compact && !item.IsPlugin())
         {
             const DisplayItem type = item.ItemType();
-            if (type == TDI_CPU_TEMP || type == TDI_GPU_TEMP || type == TDI_HDD_TEMP || type == TDI_CPU_FREQ)
+            if (type == TDI_CPU_TEMP || type == TDI_GPU_TEMP || type == TDI_HDD_TEMP || type == TDI_CPU_FREQ || type == TDI_GPU_VRAM)
             {
                 m_item_rects[item] = CRect();
                 continue;

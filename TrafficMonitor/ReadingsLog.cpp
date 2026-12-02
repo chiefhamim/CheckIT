@@ -406,6 +406,13 @@ bool CReadingsLogger::IsEnabled() const
     return m_impl->settings.enabled;
 }
 
+bool CReadingsLogger::WantsSensorSnapshot() const
+{
+    std::lock_guard<std::mutex> guard(m_impl->lock);
+    const ReadingsLogSettings& s = m_impl->settings;
+    return s.enabled && (s.columns.empty() || s.columns == L"all" || s.columns.find(L"fans") != std::wstring::npos);
+}
+
 void CReadingsLogger::SetEnabled(bool enabled)
 {
     {
@@ -441,6 +448,14 @@ void CReadingsLogger::OnMonitorTick()
 {
     Impl& impl = *m_impl;
     std::vector<size_t> columns;
+    //The first readings after start are rates over CheckIT's own start-up (CPU ~50 %, disk ~99 % while it loads its
+    //libraries and sensors): leave the first ticks out of the log
+    static int ticks_since_start = 0;
+    if (ticks_since_start < 3)
+    {
+        ++ticks_since_start;
+        return;
+    }
     {
         std::lock_guard<std::mutex> guard(impl.lock);
         if (!impl.settings.enabled)

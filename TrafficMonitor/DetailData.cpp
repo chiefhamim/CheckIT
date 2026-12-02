@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "DetailData.h"
 #include "OpenHardwareMonitor/OpenHardwareMonitorApi.h"
+#include "ReadingsLog.h"
 
 // CheckitRings.cpp: the ring model wants the sensor snapshot (its settings page lists the sensor catalog)
 bool CheckitRingsSnapshotWanted();
@@ -1643,6 +1644,8 @@ struct CDetailData::Impl
     mutable std::mutex lock;
     CpuDetail cpu;
     GpuDetail gpu;
+    unsigned long long pdh_vram_used{}, pdh_vram_total{};     // SetPdhVram: the taskbar item's counter (fallback)
+    int pdh_vram_percent{ -1 };
     RamDetail ram;
     BoardDetail board;
     NetDetail net;
@@ -2547,12 +2550,28 @@ CpuDetail CDetailData::GetCpu() const
     return result;
 }
 
+void CDetailData::SetPdhVram(unsigned long long used, unsigned long long total, int percent)
+{
+    std::lock_guard<std::mutex> lock(m_impl->lock);
+    m_impl->pdh_vram_used = used;
+    m_impl->pdh_vram_total = total;
+    m_impl->pdh_vram_percent = percent;
+}
+
 GpuDetail CDetailData::GetGpu() const
 {
     std::lock_guard<std::mutex> lock(m_impl->lock);
     GpuDetail result = m_impl->gpu;
     if (m_impl->published_static_ready)
         m_impl->ApplyStaticGpu(result, m_impl->published_static);
+    //No sensor library (lite build, LHM off): the video memory counter of the taskbar item (PDH, any vendor)
+    if (!result.vram_used && m_impl->pdh_vram_percent >= 0)
+    {
+        result.vram_used.Set(m_impl->pdh_vram_used);
+        if (!result.vram_total && m_impl->pdh_vram_total > 0)
+            result.vram_total.Set(m_impl->pdh_vram_total);
+        result.vram_used_percent.Set(static_cast<float>(m_impl->pdh_vram_percent));
+    }
     return result;
 }
 
@@ -2806,7 +2825,7 @@ bool CDetailData::IsSensorSnapshotWanted() const
 #else
     return m_impl->IsOpen(DetailDevice::CPU) || m_impl->IsOpen(DetailDevice::GPU) || m_impl->IsOpen(DetailDevice::RAM) || m_impl->IsOpen(DetailDevice::BOARD)
         || m_impl->IsOpen(DetailDevice::FAN) || m_impl->IsOpen(DetailDevice::SENSOR) || CheckitRingsSnapshotWanted()
-        || CheckitHoverCardSensorsWanted();
+        || CheckitHoverCardSensorsWanted() || CReadingsLogger::Instance().WantsSensorSnapshot();
 #endif
 }
 

@@ -77,6 +77,11 @@ void CTrafficMonitorApp::LoadConfig()
     if (CSkinManager::MigrateLegacySkinNames(ini, m_skin_path) && !m_render_test)
         ini.Save();
 
+    // A config with no main-window settings is a first run (no TrafficMonitor settings were carried over either): start
+    // with the taskbar widget showing CPU, GPU, RAM, mainboard and network, and no floating window. Saved choices win.
+    std::wstring first_run_probe;
+    const bool first_run_config = !ini.GetString(L"config", L"show_task_bar_wnd", first_run_probe);
+
     //常规设置
     m_general_data.check_update_when_start = ini.GetBool(_T("general"), _T("check_update_when_start"), !CUpdateHelper::IsUpstreamUpdateDisabled());
     //m_general_data.allow_skin_cover_font = ini.GetBool(_T("general"), _T("allow_skin_cover_font"), true);
@@ -98,7 +103,7 @@ void CTrafficMonitorApp::LoadConfig()
         m_general_data.monitor_time_span = 1000;
     m_general_data.hard_disk_name = ini.GetString(L"general", L"hard_disk_name", L"");
     m_general_data.cpu_core_name = ini.GetString(L"general", L"cpu_core_name", L"Core Average");
-    m_general_data.hardware_monitor_item = ini.GetInt(L"general", L"hardware_monitor_item", 0);
+    m_general_data.hardware_monitor_item = ini.GetInt(L"general", L"hardware_monitor_item", first_run_config ? (HI_CPU | HI_GPU | HI_MBD) : 0);
     std::vector<std::wstring> connections_hide;
     ini.GetStringList(L"general", L"connections_hide", connections_hide, std::vector<std::wstring>{});
     m_general_data.connections_hide.FromVector(connections_hide);
@@ -118,12 +123,12 @@ void CTrafficMonitorApp::LoadConfig()
     m_general_data.show_notify_icon = ini.GetBool(_T("config"), _T("show_notify_icon"), true);
     m_cfg_data.m_show_more_info = ini.GetBool(_T("config"), _T("show_cpu_memory"), false);
     m_main_wnd_data.m_mouse_penetrate = ini.GetBool(_T("config"), _T("mouse_penetrate"), false);
-    m_cfg_data.m_show_task_bar_wnd = ini.GetBool(_T("config"), _T("show_task_bar_wnd"), false);
+    m_cfg_data.m_show_task_bar_wnd = ini.GetBool(_T("config"), _T("show_task_bar_wnd"), first_run_config);
     m_cfg_data.m_position_x = ini.GetInt(_T("config"), _T("position_x"), -1);
     m_cfg_data.m_position_y = ini.GetInt(_T("config"), _T("position_y"), -1);
     m_cfg_data.m_auto_select = ini.GetBool(_T("connection"), _T("auto_select"), true);
     m_cfg_data.m_select_all = ini.GetBool(_T("connection"), _T("select_all"), false);
-    m_cfg_data.m_hide_main_window = ini.GetBool(_T("config"), _T("hide_main_window"), false);
+    m_cfg_data.m_hide_main_window = ini.GetBool(_T("config"), _T("hide_main_window"), first_run_config);
     m_cfg_data.m_connection_name = CCommon::UnicodeToStr(ini.GetString(L"connection", L"connection_name", L"").c_str());
     m_cfg_data.m_skin_name = ini.GetString(_T("config"), _T("skin_selected"), _T(""));
     if (m_cfg_data.m_skin_name.substr(0, 8) == L".\\skins\\")       //如果读取到的皮肤名称前面有".\\skins\\"，则把它删除。（用于和前一个版本保持兼容性）
@@ -186,6 +191,8 @@ void CTrafficMonitorApp::LoadConfig()
     m_general_data.traffic_tip_unit = ini.GetInt(L"notify_tip", L"traffic_tip_unit", 0);
     m_general_data.memory_usage_tip.enable = ini.GetBool(L"notify_tip", L"memory_usage_tip_enable", false);
     m_general_data.memory_usage_tip.tip_value = ini.GetInt(L"notify_tip", L"memory_tip_value", 80);
+    m_general_data.device_battery_tip.enable = ini.GetBool(L"notify_tip", L"device_battery_tip_enable", true);
+    m_general_data.device_battery_tip.tip_value = (std::max)(1, (std::min)(99, ini.GetInt(L"notify_tip", L"device_battery_tip_value", 20)));
     m_general_data.cpu_temp_tip.enable = ini.GetBool(L"notify_tip", L"cpu_temperature_tip_enable", false);
     m_general_data.cpu_temp_tip.tip_value = ini.GetInt(L"notify_tip", L"cpu_temperature_tip_value", 80);
     m_general_data.gpu_temp_tip.enable = ini.GetBool(L"notify_tip", L"gpu_temperature_tip_enable", false);
@@ -220,7 +227,9 @@ void CTrafficMonitorApp::LoadConfig()
         ini.LoadTaskbarWndColors(_T("task_bar"), _T("task_bar_text_color"), m_taskbar_data.text_colors, m_taskbar_data.dft_text_colors);
     m_taskbar_data.specify_each_item_color = ini.GetBool(L"task_bar", L"specify_each_item_color", new_taskbar_config);
     //m_cfg_data.m_tbar_show_cpu_memory = ini.GetBool(_T("task_bar"), _T("task_bar_show_cpu_memory"), false);
-    m_taskbar_data.display_item.FromInt(ini.GetInt(L"task_bar", L"tbar_display_item", DisplayItemSet{ TDI_UP, TDI_DOWN }.ToInt()));
+    m_taskbar_data.display_item.FromInt(ini.GetInt(L"task_bar", L"tbar_display_item", first_run_config
+        ? DisplayItemSet{ TDI_UP, TDI_DOWN, TDI_CPU, TDI_MEMORY, TDI_GPU_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_MAIN_BOARD_TEMP }.ToInt()
+        : DisplayItemSet{ TDI_UP, TDI_DOWN }.ToInt()));
     m_taskbar_data.show_taskbar_wnd_in_secondary_display = ini.GetBool(L"task_bar", L"show_taskbar_wnd_in_secondary_display", false);
     m_taskbar_data.secondary_display_index = ini.GetInt(L"task_bar", L"secondary_display_index", 0);
 
@@ -277,6 +286,13 @@ void CTrafficMonitorApp::LoadConfig()
         to_triangles(m_taskbar_data.disp_str.Get(TDI_UP), L"▲");
         to_triangles(m_taskbar_data.disp_str.Get(TDI_DOWN), L"▼");
         to_triangles(m_taskbar_data.disp_str.Get(TDI_TOTAL_SPEED), L"▲▼");
+        //The old English mainboard label "MBD" (TrafficMonitor's default, carried over): every other style says "MB"
+        std::wstring& board = m_taskbar_data.disp_str.Get(TDI_MAIN_BOARD_TEMP);
+        std::wstring board_core{ board };
+        while (!board_core.empty() && (board_core.back() == L' ' || board_core.back() == L':'))
+            board_core.pop_back();
+        if (board_core == L"MBD")
+            board = CommonDisplayItem(TDI_MAIN_BOARD_TEMP).DefaultString(false);
     }
 
     m_taskbar_data.tbar_wnd_on_left = ini.GetBool(_T("task_bar"), _T("task_bar_wnd_on_left"), false);
@@ -321,7 +337,33 @@ void CTrafficMonitorApp::LoadConfig()
         m_taskbar_data.auto_set_background_color = false;
 
     m_taskbar_data.item_order.Init();
-    m_taskbar_data.item_order.FromString(ini.GetString(L"task_bar", L"item_order", L""));
+    // First run: CPU, GPU, RAM, mainboard, then network (the modern groups follow this order)
+    {
+        std::wstring order = ini.GetString(L"task_bar", L"item_order", first_run_config ? L"11,2,5,4,6,3,8,0,1,7,9,10,12" : L"");
+        //item_order indexes the built-in items, then the plugin items. 1.0.1 added the video memory item as the last
+        //built-in one: in an older list every plugin index moves up by one, and video memory goes after GPU usage.
+        if (ini.GetInt(L"task_bar", L"item_order_version", 1) < 2 && !order.empty())
+        {
+            const int vram_index = static_cast<int>(AllDisplayItems.size()) - 1;
+            const int gpu_index = static_cast<int>(std::distance(AllDisplayItems.begin(), AllDisplayItems.find(TDI_GPU_USAGE)));
+            std::vector<std::wstring> parts;
+            CCommon::StringSplit(order, L',', parts);
+            std::wstring migrated;
+            for (const auto& part : parts)
+            {
+                int index = _wtoi(part.c_str());
+                if (index >= vram_index)
+                    index++;
+                migrated += std::to_wstring(index) + L",";
+                if (index == gpu_index)
+                    migrated += std::to_wstring(vram_index) + L",";
+            }
+            if (!migrated.empty())
+                migrated.pop_back();
+            order = migrated;
+        }
+        m_taskbar_data.item_order.FromString(order);
+    }
     m_taskbar_data.plugin_display_item.FromString(ini.GetString(L"task_bar", L"plugin_display_item", L""));
     m_taskbar_data.auto_save_taskbar_color_settings_to_preset = ini.GetBool(L"task_bar", L"auto_save_taskbar_color_settings_to_preset", true);
 
@@ -348,6 +390,9 @@ void CTrafficMonitorApp::LoadConfig()
         m_taskbar_data.disable_d2d = true;
     m_taskbar_data.enable_colorful_emoji = ini.GetBool(L"task_bar", L"enable_colorful_emoji", true);
     m_taskbar_data.follow_high_contrast = ini.GetBool(L"task_bar", L"follow_high_contrast", true);
+    //A modern style picked in the settings app (or kept from 1.0.0) must not be blocked by GDI / opaque-background
+    //settings carried over from TrafficMonitor (saved with the next SaveConfig)
+    m_taskbar_data.UnblockModernStyle(CTaskBarDlgDrawCommonSupport::CheckSupport());
 
     //其他设置
     //m_cfg_data.m_show_internet_ip = ini.GetBool(L"connection_details", L"show_internet_ip", false);
@@ -443,6 +488,8 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"notify_tip", L"traffic_tip_unit", m_general_data.traffic_tip_unit);
     ini.WriteBool(L"notify_tip", L"memory_usage_tip_enable", m_general_data.memory_usage_tip.enable);
     ini.WriteInt(L"notify_tip", L"memory_tip_value", m_general_data.memory_usage_tip.tip_value);
+    ini.WriteBool(L"notify_tip", L"device_battery_tip_enable", m_general_data.device_battery_tip.enable);
+    ini.WriteInt(L"notify_tip", L"device_battery_tip_value", m_general_data.device_battery_tip.tip_value);
     ini.WriteBool(L"notify_tip", L"cpu_temperature_tip_enable", m_general_data.cpu_temp_tip.enable);
     ini.WriteInt(L"notify_tip", L"cpu_temperature_tip_value", m_general_data.cpu_temp_tip.tip_value);
     ini.WriteBool(L"notify_tip", L"gpu_temperature_tip_enable", m_general_data.gpu_temp_tip.enable);
@@ -500,6 +547,7 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteBool(L"task_bar", L"auto_set_background_color", m_taskbar_data.auto_set_background_color);
 
     ini.WriteString(L"task_bar", L"item_order", m_taskbar_data.item_order.ToString());
+    ini.WriteInt(L"task_bar", L"item_order_version", 2);       //2: with the video memory item (1.0.1)
     ini.WriteString(L"task_bar", L"plugin_display_item", m_taskbar_data.plugin_display_item.ToString());
     ini.WriteBool(L"task_bar", L"auto_save_taskbar_color_settings_to_preset", m_taskbar_data.auto_save_taskbar_color_settings_to_preset);
 
@@ -1564,8 +1612,10 @@ bool CTrafficMonitorApp::IsTaksbarItemDisplayed(CommonDisplayItem item) const
             break;
         case TDI_GPU_USAGE:
         case TDI_GPU_TEMP:
+        case TDI_GPU_VRAM:
             bit = TaskBarSettingData::LAPTOP_ITEM_GPU;
-            has_configured = m_taskbar_data.display_item.Contains(TDI_GPU_USAGE) || m_taskbar_data.display_item.Contains(TDI_GPU_TEMP);
+            has_configured = m_taskbar_data.display_item.Contains(TDI_GPU_USAGE) || m_taskbar_data.display_item.Contains(TDI_GPU_TEMP)
+                || m_taskbar_data.display_item.Contains(TDI_GPU_VRAM);
             fallback = (type == TDI_GPU_USAGE);
             break;
         case TDI_MEMORY:

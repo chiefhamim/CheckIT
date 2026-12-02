@@ -373,6 +373,11 @@ struct TaskBarSettingData : public PublicSettingData
     bool auto_save_taskbar_color_settings_to_preset{};    //当启用“自动适应Windows10深色/浅色主题”时，是否在颜色设置有更改时自动将当前颜色设置保存到对应的预设
     bool IsTaskbarTransparent() const;
     void SetTaskabrTransparent(bool transparent);
+    //A non-classic taskbar style is drawn only with Direct2D on a transparent background without "match the taskbar
+    //colour" (CTaskBarDlg::DisableRenderFeatureIfNecessary); otherwise it silently shows Classic. Settings carried over
+    //from a TrafficMonitor config often block it. With a non-classic style selected and Direct2D usable, turn the three
+    //blocking settings off. Returns true when something changed.
+    bool UnblockModernStyle(bool d2d_supported);
 
     CTaskbarItemOrderHelper item_order;
     DisplayItemSet display_item{ TDI_UP, TDI_DOWN };      //任务栏窗口显示的项目
@@ -463,6 +468,7 @@ struct GeneralSettingData
     NotifyTipSettings gpu_temp_tip;         //显卡温度超出提示
     NotifyTipSettings hdd_temp_tip;         //硬盘温度超出提示
     NotifyTipSettings mainboard_temp_tip;   //主板温度超出提示
+    NotifyTipSettings device_battery_tip{ true, 20 };     //a Bluetooth device's battery at or below tip_value % (1.0.1)
 
 
     //语言

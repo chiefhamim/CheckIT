@@ -171,7 +171,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="FilterText" Text="Show" Style="{StaticResource RingsFieldLabelStyle}" />
-                            <ComboBox x:Name="FilterCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="FilterCombo_SelectionChanged" />
+                            <ComboBox x:Name="FilterCombo" AutomationProperties.LabeledBy="{Binding ElementName=FilterText}" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="FilterCombo_SelectionChanged" />
                         </Grid>
                         <Grid x:Name="RowSource">
                             <Grid.ColumnDefinitions>
@@ -179,7 +179,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="SourceText" Text="Value" Style="{StaticResource RingsFieldLabelStyle}" />
-                            <ComboBox x:Name="SourceCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="SourceCombo_SelectionChanged" />
+                            <ComboBox x:Name="SourceCombo" AutomationProperties.LabeledBy="{Binding ElementName=SourceText}" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="SourceCombo_SelectionChanged" />
                         </Grid>
                         <Grid x:Name="RowSource2">
                             <Grid.ColumnDefinitions>
@@ -187,7 +187,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="Source2Text" Text="Second line" Style="{StaticResource RingsFieldLabelStyle}" />
-                            <ComboBox x:Name="Source2Combo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="Source2Combo_SelectionChanged" />
+                            <ComboBox x:Name="Source2Combo" AutomationProperties.LabeledBy="{Binding ElementName=Source2Text}" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="Source2Combo_SelectionChanged" />
                         </Grid>
                         <Grid x:Name="RowRange">
                             <Grid.ColumnDefinitions>
@@ -211,7 +211,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="DecimalsText" Text="Decimals" Style="{StaticResource RingsFieldLabelStyle}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <ComboBox x:Name="DecimalsCombo" Width="112" SelectionChanged="DecimalsCombo_SelectionChanged" />
+                                <ComboBox x:Name="DecimalsCombo" AutomationProperties.LabeledBy="{Binding ElementName=DecimalsText}" Width="112" SelectionChanged="DecimalsCombo_SelectionChanged" />
                                 <CheckBox x:Name="ReactiveCheck" Content="Reactive colors" MinWidth="0" Margin="12,0,0,0" Click="Reactive_Click" />
                             </StackPanel>
                         </Grid>

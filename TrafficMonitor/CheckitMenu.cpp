@@ -409,7 +409,7 @@ namespace
         }
     }
 
-    bool IsToggleId(UINT id) { return id >= ID_CM_LAPTOP_CPU && id <= ID_CM_LAPTOP_NET; }
+    bool IsToggleId(UINT id) { return id >= ID_CM_LAPTOP_CPU && id <= ID_CM_LAPTOP_FAN; }
     constexpr float SWITCH_W = 30.f, SWITCH_H = 18.f;
 
     float ItemWidth(const Record& r)
@@ -1558,6 +1558,10 @@ void CCheckitMenu::Build(CMenu& menu, CheckitMenuKind kind)
         m.Item(ID_CM_LAPTOP_RAM, L"TXT_CM_MEMORY", L"&Memory", G_RAM, ROLE_RAM);
         m.Item(ID_CM_LAPTOP_BOARD, L"TXT_CM_MAINBOARD", L"Main&board", G_BOARD, ROLE_BOARD);
         m.Item(ID_CM_LAPTOP_NET, L"TXT_CM_LAPTOP_NET", L"&Network speed", G_NET, ROLE_NET);
+#ifndef WITHOUT_TEMPERATURE
+        //Fans were only reachable through Settings > Readings (the ring is opt-in), so many never found them
+        m.Item(ID_CM_LAPTOP_FAN, L"TXT_CM_FANS", L"&Fans", G_FAN, ROLE_FAN);
+#endif
     }
     HMENU floating = b.Sub(Popup::Floating, L"TXT_CM_FLOATING", L"&Floating window", G_FLOATING);
     {
@@ -1754,6 +1758,13 @@ void CCheckitMenu::UpdateStates(CMenu* menu)
             check(entry.first, on);
             menu->EnableMenuItem(entry.first, MF_BYCOMMAND | (!(on && single) ? MF_ENABLED : MF_GRAYED));     //both modes; the last shown device stays
         }
+#ifndef WITHOUT_TEMPERATURE
+        //Fans: on while an enabled FAN ring exists; offered once fans were found (or a ring exists to switch off)
+        const bool fan_on = FirstFanGroup() >= 0;
+        check(ID_CM_LAPTOP_FAN, fan_on);
+        const RingSensorState fan_state = CRingEngine::Instance().GetFanState();
+        menu->EnableMenuItem(ID_CM_LAPTOP_FAN, MF_BYCOMMAND | ((fan_on || fan_state == RingSensorState::Found || fan_state == RingSensorState::Unknown) ? MF_ENABLED : MF_GRAYED));
+#endif
     }
     menu->EnableMenuItem(ID_SELECT_ALL_CONNECTION, MF_BYCOMMAND | (theApp.m_general_data.show_all_interface ? MF_GRAYED : MF_ENABLED));
 }
@@ -1766,7 +1777,7 @@ namespace
     const DisplayItem* DeviceItems(unsigned int bit, size_t& count)
     {
         static const DisplayItem CPU[]{ TDI_CPU, TDI_CPU_TEMP, TDI_CPU_FREQ };
-        static const DisplayItem GPU[]{ TDI_GPU_USAGE, TDI_GPU_TEMP };
+        static const DisplayItem GPU[]{ TDI_GPU_USAGE, TDI_GPU_TEMP, TDI_GPU_VRAM };
         static const DisplayItem RAM[]{ TDI_MEMORY };
         static const DisplayItem BOARD[]{ TDI_MAIN_BOARD_TEMP };
         static const DisplayItem NET[]{ TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED };
@@ -2008,7 +2019,36 @@ bool CCheckitMenu::OnCommand(UINT id, HWND owner)
     case ID_CM_LAPTOP_RAM:
     case ID_CM_LAPTOP_BOARD:
     case ID_CM_LAPTOP_NET:
+    case ID_CM_LAPTOP_FAN:
     {
+        if (id == ID_CM_LAPTOP_FAN)
+        {
+            //The FAN ring: switch the first one off / on, or add one (CRingEngine relayouts the taskbar)
+            CRingEngine& engine = CRingEngine::Instance();
+            const int on = FirstFanGroup();
+            int off = -1;
+            for (int i = 0; i < engine.GetGroupCount() && off < 0; i++)
+            {
+                RingGroupConfig group;
+                if (engine.GetGroup(i, group) && group.kind == RingKind::FAN && !group.enabled)
+                    off = i;
+            }
+            RingGroupConfig group;
+            if (on >= 0 && engine.GetGroup(on, group))
+            {
+                group.enabled = false;
+                engine.SetGroup(on, group);
+            }
+            else if (off >= 0 && engine.GetGroup(off, group))
+            {
+                group.enabled = true;
+                engine.SetGroup(off, group);
+            }
+            else
+                engine.AddGroup(RingKind::FAN);
+            engine.Save();
+            break;
+        }
         if (id == ID_CM_MODE_DESKTOP || id == ID_CM_MODE_LAPTOP)
         {
             theApp.m_taskbar_data.laptop_mode = (id == ID_CM_MODE_LAPTOP);
@@ -2623,7 +2663,7 @@ namespace
             return;
         }
         const UINT cmd_id = L.rows[row].id;
-        if (cmd_id >= ID_CM_MODE_DESKTOP && cmd_id <= ID_CM_LAPTOP_NET)
+        if (cmd_id >= ID_CM_MODE_DESKTOP && cmd_id <= ID_CM_LAPTOP_FAN)
         {
             CCheckitMenu::OnCommand(cmd_id, g_pm.owner);
             if (!g_pm.levels.empty())

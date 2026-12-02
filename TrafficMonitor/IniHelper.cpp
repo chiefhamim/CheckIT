@@ -5,41 +5,67 @@
 CIniHelper::CIniHelper(const wstring& file_path, bool force_utf8)
 {
     m_file_path = file_path;
-    ifstream file_stream{ file_path };
+    ifstream file_stream{ file_path, std::ios::binary };
     if (!file_stream.is_open())
         return;
-    // 获取文件大小
-    file_stream.seekg(0, std::ios::end);
-    size_t file_size = static_cast<size_t>(file_stream.tellg());
-    file_stream.seekg(0, std::ios::beg);
-    // 读取文件内容
-    string ini_str;
-    ini_str.resize(file_size + 1);
-    file_stream.read(&ini_str[0], file_size);
-    // 检查并添加末尾的空行
-    if (!ini_str.empty() && ini_str.back() != L'\n')
-        ini_str.push_back(L'\n');
-    bool is_utf8;
-    if (force_utf8)
-    {
-        is_utf8 = true;
-    }
+    string bytes{ std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>() };
+
+    // UTF-16 (Notepad's "Unicode" / "Unicode big endian", with or without a BOM): decode it here. Read as ANSI it
+    // stopped at the first zero byte, so every setting fell back to its default and was then saved over the file.
+    // The file is written back as UTF-8 by Save().
+    auto decode_utf16 = [&](size_t offset, bool big_endian) {
+        std::wstring text;
+        text.reserve((bytes.size() - offset) / 2);
+        for (size_t i = offset; i + 1 < bytes.size(); i += 2)
+        {
+            const unsigned char a = static_cast<unsigned char>(bytes[i]), b = static_cast<unsigned char>(bytes[i + 1]);
+            text.push_back(static_cast<wchar_t>(big_endian ? ((a << 8) | b) : ((b << 8) | a)));
+        }
+        return text;
+    };
+    auto looks_utf16 = [&](bool big_endian) {
+        // No BOM: ASCII text has a zero in every other byte
+        size_t zeros = 0, pairs = 0;
+        for (size_t i = 0; i + 1 < bytes.size() && pairs < 512; i += 2, ++pairs)
+            if (bytes[big_endian ? i : i + 1] == 0 && bytes[big_endian ? i + 1 : i] != 0)
+                ++zeros;
+        return pairs >= 4 && zeros * 10 >= pairs * 9;
+    };
+    const auto byte_at = [&](size_t i) { return static_cast<unsigned char>(bytes[i]); };
+    if (bytes.size() >= 2 && byte_at(0) == 0xFF && byte_at(1) == 0xFE)
+        m_ini_str = decode_utf16(2, false);
+    else if (bytes.size() >= 2 && byte_at(0) == 0xFE && byte_at(1) == 0xFF)
+        m_ini_str = decode_utf16(2, true);
+    else if (looks_utf16(false))
+        m_ini_str = decode_utf16(0, false);
+    else if (looks_utf16(true))
+        m_ini_str = decode_utf16(0, true);
     else
     {
-        //判断文件是否是utf8编码
-        if (ini_str.size() >= 3 && ini_str[0] == -17 && ini_str[1] == -69 && ini_str[2] == -65)
+        bool is_utf8 = force_utf8;
+        //判断文件是否是utf8编码；如果有UTF8的BOM，则删除BOM
+        if (bytes.size() >= 3 && byte_at(0) == 0xEF && byte_at(1) == 0xBB && byte_at(2) == 0xBF)
         {
-            //如果有UTF8的BOM，则删除BOM
             is_utf8 = true;
-            ini_str = ini_str.substr(3);
+            bytes.erase(0, 3);
         }
-        else
+        //No BOM (Windows 11 Notepad saves UTF-8 without one): text that decodes as strict UTF-8 is UTF-8. ANSI text
+        //with accented letters almost never does; read as ANSI, every non-ASCII label ("▲") turned into "â–²".
+        else if (!is_utf8 && !bytes.empty())
         {
-            is_utf8 = false;
+            const bool has_high = std::any_of(bytes.begin(), bytes.end(), [](char ch) { return (static_cast<unsigned char>(ch) & 0x80) != 0; });
+            if (has_high && ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0) > 0)
+                is_utf8 = true;
         }
+        //转换成Unicode
+        m_ini_str = CCommon::StrToUnicode(bytes.c_str(), is_utf8);
     }
-    //转换成Unicode
-    m_ini_str = CCommon::StrToUnicode(ini_str.c_str(), is_utf8);
+    // The file was read in binary mode: turn CR LF into LF, as the text-mode stream did before
+    for (size_t pos = 0; (pos = m_ini_str.find(L"\r\n", pos)) != std::wstring::npos; )
+        m_ini_str.erase(pos, 1);
+    // 检查并添加末尾的空行
+    if (!m_ini_str.empty() && m_ini_str.back() != L'\n')
+        m_ini_str.push_back(L'\n');
 }
 
 CIniHelper::CIniHelper(UINT id, bool is_utf8)

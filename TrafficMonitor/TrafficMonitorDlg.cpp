@@ -24,6 +24,7 @@
 #include "TaskbarHelper.h"
 #include "SkinManager.h"
 #include "DetailData.h"
+#include "DeviceBattery.h"
 #include "DetailFlyout.h"
 #include "CheckitRings.h"
 #include "ReadingsLog.h"
@@ -499,6 +500,7 @@ void CTrafficMonitorDlg::IniConnection()
     //  AutoSelect();
     //选择网络连接
     int connection_selected = 0;
+    bool kept_previous = false;
     if (theApp.m_cfg_data.m_auto_select)    //自动选择
     {
         //Until AutoSelect runs, keep the previously selected interface if it still exists
@@ -506,7 +508,10 @@ void CTrafficMonitorDlg::IniConnection()
         for (size_t i{}; i < connections.size(); i++)
         {
             if (last_luid.Value != 0 && connections[i].luid.Value == last_luid.Value)
+            {
                 connection_selected = static_cast<int>(i);
+                kept_previous = true;
+            }
         }
     }
     else        //查找网络名为上次选择的连接
@@ -533,6 +538,10 @@ void CTrafficMonitorDlg::IniConnection()
     {
         if (m_restart_cnt != -1)    //当m_restart_cnt不等于-1时，即不是第一次初始化时，需要延时5秒再重新初始化连接
         {
+            //The previous interface is gone: pick the busiest one now rather than showing the first in the list (often
+            //a VPN tunnel) for 5 s; the delayed pass still runs once new interfaces have counted some traffic
+            if (!kept_previous)
+                AutoSelect();
             KillTimer(DELAY_TIMER);
             SetTimer(DELAY_TIMER, 5000, NULL);
         }
@@ -1657,6 +1666,7 @@ bool CTrafficMonitorDlg::IsTemperatureNeeded() const
 BOOL CTrafficMonitorDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
+    CDeviceBattery::Instance().Start();     //Bluetooth device batteries: a background read once a minute
 
     // 设置此对话框的图标。  当应用程序主窗口不是对话框时，框架将自动
     //  执行此操作
@@ -1933,6 +1943,24 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
             gpu_usage_acquired = true;
         else
             theApp.m_gpu_usage = -1;
+    }
+
+    //Video memory (PDH, every vendor, also in the lite build)
+    //(one counter per adapter: cheap enough to read every tick)
+    {
+        unsigned long long used{}, total{};
+        int percent{};
+        if (m_vram_usage_helper.GetVramUsage(used, total, percent))
+        {
+            theApp.m_gpu_vram_used = used;
+            theApp.m_gpu_vram_total = total;
+            theApp.m_gpu_vram_usage = percent;
+        }
+        else
+        {
+            theApp.m_gpu_vram_usage = -1;
+        }
+        CDetailData::Instance().SetPdhVram(theApp.m_gpu_vram_used, theApp.m_gpu_vram_total, theApp.m_gpu_vram_usage);
     }
 
     //获取硬盘利用率
@@ -2391,6 +2419,16 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
         //只有主窗口和任务栏窗口至少有一个显示时才执行下面的处理
         if (!theApp.m_cfg_data.m_hide_main_window || theApp.m_cfg_data.m_show_task_bar_wnd)
         {
+            //Watchdog: the taskbar window should show but does not exist (its creation failed, or it was destroyed
+            //without telling us). Seen once right after a previous instance exited; it never came back by itself.
+            if (theApp.m_cfg_data.m_show_task_bar_wnd && !IsTaskbarWndValid() && m_timer_cnt % 10 == 5
+                && m_taskbar_wnd_recover_cnt < 30)
+            {
+                m_taskbar_wnd_recover_cnt++;
+                CCommon::WriteLog((L"Taskbar window missing, creating it again (" + std::to_wstring(m_taskbar_wnd_recover_cnt) + L")").c_str(), theApp.m_log_path.c_str());
+                CloseTaskBarWnd();
+                OpenTaskBarWnd();
+            }
             //每隔10秒钟检测一次是否可以嵌入任务栏
             if (!theApp.m_win_version.IsWine() && IsTaskbarWndValid() && m_timer_cnt % 10 == 1)
             {
@@ -2471,6 +2509,36 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
         static int main_board_temp_notify_time{ -theApp.m_notify_interval };        //记录上次弹出提示时的时间
         checkNotifyTip(theApp.m_general_data.mainboard_temp_tip, theApp.m_main_board_temperature, last_main_board_temp, main_board_temp_notify_time, info.GetString());
 
+
+        //Bluetooth device battery low: once per device each time it falls to the limit (and once for a device that is
+        //already low when CheckIT starts or the device connects)
+        if (theApp.m_general_data.device_battery_tip.enable)
+        {
+            static unsigned long long battery_version = 0;
+            static std::map<std::wstring, int> battery_last;      //device id -> last level seen
+            const unsigned long long version = CDeviceBattery::Instance().GetVersion();
+            if (version != battery_version)
+            {
+                battery_version = version;
+                const int limit = theApp.m_general_data.device_battery_tip.tip_value;
+                for (const auto& device : CDeviceBattery::Instance().GetDevices())
+                {
+                    const std::wstring key = device.id.empty() ? device.name : device.id;
+                    auto last = battery_last.find(key);
+                    const bool was_above = (last == battery_last.end() || last->second > limit);
+                    if (device.percent >= 0 && device.percent <= limit && was_above)
+                    {
+                        CString tip = CCommon::LoadText(L"IDS_DEVICE_BATTERY_LOW");
+                        if (tip.IsEmpty() || tip == L"IDS_DEVICE_BATTERY_LOW")
+                            tip = _T("<%1%> battery is low: <%2%>%");
+                        tip.Replace(_T("<%1%>"), device.name.c_str());
+                        tip.Replace(_T("<%2%>"), std::to_wstring(device.percent).c_str());
+                        ShowNotifyTip(CCommon::LoadText(IDS_TRAFFICMONITOR), tip.GetString());
+                    }
+                    battery_last[key] = device.percent;
+                }
+            }
+        }
 
         //检查是否要弹出流量使用超出提示
         if (theApp.m_general_data.traffic_tip_enable)
@@ -3114,6 +3182,7 @@ void CTrafficMonitorDlg::OnShowNotifyIcon()
 
 void CTrafficMonitorDlg::OnDestroy()
 {
+    CDeviceBattery::Instance().Stop();
     if (m_uia_root != nullptr)
     {
         m_uia_root->Disconnect();
@@ -3673,8 +3742,16 @@ void CTrafficMonitorDlg::OnTaskbarStyle(UINT id)
     if (style < TASKBAR_STYLE_CLASSIC || style >= TASKBAR_STYLE_COUNT || style == theApp.m_taskbar_data.taskbar_style)
         return;
     theApp.m_taskbar_data.taskbar_style = style;
+    //GDI / opaque background / "match the taskbar colour" (often carried over from TrafficMonitor) would keep showing
+    //Classic: switch them off, which needs a new taskbar window
+    const bool renderer_changed = theApp.m_taskbar_data.UnblockModernStyle(CTaskBarDlgDrawCommonSupport::CheckSupport());
     theApp.SaveConfig();
-    if (IsTaskbarWndValid())
+    if (renderer_changed && IsTaskbarWndValid())
+    {
+        CloseTaskBarWnd();
+        OpenTaskBarWnd();
+    }
+    else if (IsTaskbarWndValid())
     {
         m_tBarDlg->ApplySettings();
         m_tBarDlg->WidthChanged();

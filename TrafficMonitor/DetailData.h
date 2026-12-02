@@ -470,6 +470,8 @@ public:
     // Copies of the latest data (as of the last finished monitor tick).
     CpuDetail GetCpu() const;
     GpuDetail GetGpu() const;
+    // The video memory counter of the taskbar item (PDH): shown when the sensors give none (percent < 0: no reading)
+    void SetPdhVram(unsigned long long used, unsigned long long total, int percent);
     RamDetail GetRam() const;
     BoardDetail GetBoard() const;
     NetDetail GetNet() const;

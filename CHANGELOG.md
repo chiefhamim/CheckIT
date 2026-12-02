@@ -1,5 +1,59 @@
 # Changelog
 
+## CheckIT 1.0.2 (2 December 2026)
+
+1.0.1 was an internal test build and was not released; 1.0.2 is the first update after 1.0.0.
+
+### New
+
+- **Video memory** taskbar item (off by default; Settings > Taskbar > items). Classic shows "VRAM 1.66 GB"; the
+  modern styles add it to the GPU group ("42° · 2.5G"). It reads the same counter as Task Manager's "Dedicated GPU
+  memory", works with any GPU vendor and needs no admin rights or sensor driver.
+- **Bluetooth device batteries.** Mice, keyboards, headsets and controllers that report a battery level to Windows
+  are listed in the tray hover card ("MX Master 3S 80%"). A notification appears when one falls to 20 % (Settings >
+  General, "Bluetooth device battery at or below").
+- Right-click > Taskbar mode has a **Fans** switch: the Fans ring and its details are one click away.
+
+### Improved
+
+- Fans details: a "Spinning 2 of 5" tile, an explanation of "Stopped" (empty header, fan hub, no speed wire), and a
+  fan or pump that reads 0 RPM while driven at 60 % or more is shown in red.
+- Hover cards say "Stopped" for a fan at 0 RPM, as the details do, and keep the peak time on the caption line so the
+  value is not cut off.
+- Details popups: a stronger fade and a down arrow when more rows are below.
+- When the taskbar is too narrow for every group, a "+N" chip says how many were left out.
+- Minimal shows each device's initial (C, G, R, M, D) next to its value instead of a colour-only dot.
+- Sparkline graphs no longer sit in solid boxes: a line, a soft fade and a baseline.
+- Bars, Meter, Columns and Gauge fill a temperature on 30–90 °C (a 44 °C board no longer looks half full).
+- With a temperature alert set, that device's number turns red only once the alert is reached.
+- Classic: the old "MBD" mainboard label becomes "MB".
+- Settings: the CPU usage method says which one matches Task Manager; every control has an accessible name for
+  screen readers; options that only apply to Classic are greyed (with a note) while a modern style is selected.
+
+### Fixes
+
+- A fresh install with no earlier settings now shows the taskbar widget (CPU, GPU, RAM, mainboard, network).
+  Before, it opened the floating window with network speeds only.
+- A config.ini saved by Notepad as "Unicode" (UTF-16) is read instead of being replaced by the defaults, and one saved
+  as UTF-8 without a BOM (Windows 11 Notepad) no longer turns the ▲ ▼ labels into "â–²".
+- If the taskbar widget's window disappears (seen once after a quick restart), CheckIT creates it again.
+- Starting CheckIT a second time: the "already running" message comes to the front instead of opening behind other
+  windows.
+- A hand-edited font size of 0 no longer makes the taskbar widget vanish.
+- CSV log: the fans column is filled; the first, unsettled readings after start are no longer logged.
+- Readings settings: unticking a device ring takes back exactly what ticking it added.
+- When the network adapter in use disappears, the busiest one is picked at once instead of the first in the list
+  (often a VPN tunnel) for five seconds.
+- Settings taken over from TrafficMonitor no longer keep the new taskbar styles from showing. A config with GDI
+  drawing, "Match the taskbar color" or an opaque background drew Classic whatever style was chosen, and the styles
+  were greyed out in the taskbar menu. Choosing any style other than Classic now switches those settings off.
+
+### Known limitations
+
+- Bluetooth batteries were checked in the render test but not yet on a PC with Bluetooth devices. Please report a
+  device that Windows shows with a battery and CheckIT does not (issue #32).
+- The CheckIT widget still does not appear on a vertical taskbar (issue #1).
+
 ## CheckIT 1.0.0 (30 November 2026)
 
 First public release. CheckIT is based on TrafficMonitor 1.8.6 by zhongyang219 (upstream source as of September

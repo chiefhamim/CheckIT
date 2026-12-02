@@ -284,7 +284,7 @@ public sealed partial class TaskbarPage : Page, ISettingsPage
         _displayItemMaskLoaded = _displayItemMask;
         _pluginDisplayItems = new SortedSet<string>(
             TaskbarData.GetString(ini, S, "plugin_display_item", "").Split(',', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
-        _itemOrder = NormalizeOrder(TaskbarData.GetString(ini, S, "item_order", "")
+        _itemOrder = NormalizeOrder(TaskbarData.ReadItemOrder(ini)
             .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => int.TryParse(s.Trim(), out var v) ? v : -1));
         _labels.Clear();
         foreach (var item in _items)
@@ -408,6 +408,7 @@ public sealed partial class TaskbarPage : Page, ISettingsPage
         }
         ini.Set(S, "plugin_display_item", string.Join(",", _pluginDisplayItems));
         ini.Set(S, "item_order", string.Join(",", _itemOrder));
+        ini.Set(S, "item_order_version", 2);
         foreach (var item in _items)
         {
             var label = _labels.TryGetValue(item.Index, out var l) ? l : item.DefaultLabel;
@@ -725,6 +726,21 @@ public sealed partial class TaskbarPage : Page, ISettingsPage
         RowNetFigureMax.IsEnabled = NetFigureToggle.IsOn;
         // Windows 11: "left end" is not available when the taskbar icons are aligned to the left
         RowOnLeft.IsEnabled = !_win11Taskbar || TaskbarData.IsTaskbarCenterAlign();
+        // Every style but Classic draws with Direct2D on a transparent background (CheckIT switches GDI, an opaque
+        // background and "Match the taskbar color" off when such a style is chosen): show that instead of options that
+        // would silently be undone
+        bool modern = StyleGallery.SelectedIndex > 0;
+        if (modern)
+        {
+            bool was_loading = _loading;
+            _loading = true;
+            TransparentCheck.IsChecked = true;
+            AutoBackColorCheck.IsChecked = false;
+            D2dRadio.IsChecked = true;
+            _loading = was_loading;
+        }
+        TransparentCheck.IsEnabled = AutoBackColorCheck.IsEnabled = GdiRadio.IsEnabled = !modern;
+        ModernBackNote.Visibility = modern ? Visibility.Visible : Visibility.Collapsed;
         RowColorEmoji.IsEnabled = D2dRadio.IsChecked == true;
         RowWin11.IsEnabled = _win11Taskbar;
         RowVerticalMargin.IsEnabled = TaskbarData.IsTaskbarHorizontal();

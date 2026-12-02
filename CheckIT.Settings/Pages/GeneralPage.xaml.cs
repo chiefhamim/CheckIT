@@ -44,6 +44,7 @@ public sealed partial class GeneralPage : Page, ISettingsPage, IPageAction
         (Loc.T("TXT_GPU_TEMP_TIP_CHECK", "GPU temperature reaches"), "RowGpuTip"),
         (Loc.T("TXT_HDD_TEMP_TIP_CHECK", "Disk temperature reaches"), "RowHddTip"),
         (Loc.T("TXT_MBD_TEMP_TIP_CHECK", "Mainboard temperature reaches"), "RowMbdTip"),
+        (Loc.T("TXT_DEVICE_BATTERY_TIP_CHECK", "Bluetooth device battery at or below"), "RowBatteryTip"),
         (Loc.T("TXT_ROW_SENSORS", "Read sensors for"), "RowSensors"),
         (Loc.T("TXT_SELECT_CPU_STATIC", "CPU temperature sensor"), "RowCpuSensor"),
         (Loc.T("TXT_SELECT_HDD_STATIC", "Disk for temperature readings"), "RowDisk"),
@@ -108,7 +109,7 @@ public sealed partial class GeneralPage : Page, ISettingsPage, IPageAction
         HwHdd.Content = Loc.T("TXT_HARD_DISK", "Hard disk");
         HwMbd.Content = Loc.T("TXT_MAIN_BOARD", "Mainboard");
         CpuTimeRadio.Content = Loc.T("TXT_USE_CPU_TIME_RADIO", "Processor time");
-        PdhRadio.Content = Loc.T("TXT_USE_PDH_RADIO", "Performance counter");
+        PdhRadio.Content = Loc.T("TXT_USE_PDH_RADIO", "Performance counter (matches Task Manager)");
         RegistryRadio.Content = Loc.T("TXT_AUTO_RUN_METHOD_REGESTRY", "Registry");
         TaskRadio.Content = Loc.T("TXT_AUTO_RUN_METHOD_TASK_SCHEDULE", "Task Scheduler (needs administrator rights)");
         AutoRunToggle.Header = (string)RowAutoRun.Header;
@@ -159,6 +160,8 @@ public sealed partial class GeneralPage : Page, ISettingsPage, IPageAction
         HddTempValue.Value = ini.GetInt("notify_tip", "hdd_temperature_tip_value", 80);
         MbdTempToggle.IsOn = ini.GetBool("notify_tip", "mainboard_temperature_tip_enable", false);
         MbdTempValue.Value = ini.GetInt("notify_tip", "mainboard_temperature_tip_value", 80);
+        BatteryToggle.IsOn = ini.GetBool("notify_tip", "device_battery_tip_enable", true);
+        BatteryValue.Value = Math.Clamp(ini.GetInt("notify_tip", "device_battery_tip_value", 20), 1, 99);
         string unit = ini.Get("general", "temperature_unit", "C") == "F" ? "°F" : "°C";
         CpuUnit.Text = GpuUnit.Text = HddUnit.Text = MbdUnit.Text = unit;
         UpdateAlertStates();
@@ -203,6 +206,8 @@ public sealed partial class GeneralPage : Page, ISettingsPage, IPageAction
         ini.Set("notify_tip", "hdd_temperature_tip_value", Num(HddTempValue, 80));
         ini.Set("notify_tip", "mainboard_temperature_tip_enable", MbdTempToggle.IsOn);
         ini.Set("notify_tip", "mainboard_temperature_tip_value", Num(MbdTempValue, 80));
+        ini.Set("notify_tip", "device_battery_tip_enable", BatteryToggle.IsOn);
+        ini.Set("notify_tip", "device_battery_tip_value", Math.Clamp(Num(BatteryValue, 20), 1, 99));
 
         int hw = (HwCpu.IsChecked == true ? HI_CPU : 0) | (HwGpu.IsChecked == true ? HI_GPU : 0)
                | (HwHdd.IsChecked == true ? HI_HDD : 0) | (HwMbd.IsChecked == true ? HI_MBD : 0);
@@ -270,6 +275,7 @@ public sealed partial class GeneralPage : Page, ISettingsPage, IPageAction
         GpuTempValue.IsEnabled = GpuTempToggle.IsOn;
         HddTempValue.IsEnabled = HddTempToggle.IsOn;
         MbdTempValue.IsEnabled = MbdTempToggle.IsOn;
+        BatteryValue.IsEnabled = BatteryToggle.IsOn;
     }
 
     private void UpdateSensorStates()

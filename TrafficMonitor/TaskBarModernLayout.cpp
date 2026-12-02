@@ -102,8 +102,12 @@ namespace
     constexpr float SPARK_TEXT_GAP = 6.f, SPARK_TEXT_GAP_TIGHT = 3.f;
     constexpr float SPARK_GAP = 8.f, SPARK_GAP_TIGHT = 5.f;
     constexpr float SPARK_STROKE = 1.4f;
-    constexpr BYTE SPARK_BOX_ALPHA = 20;                // 8 %
-    constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 %
+    constexpr float MORE_CHIP_PAD = 4.f;                // the "+N" chip of left-out groups: text padding (DIP)...
+    constexpr BYTE MORE_CHIP_ALPHA = 40;                // ...and its 16 % fill
+    constexpr float TEMP_LEVEL_LOW = 30.f, TEMP_LEVEL_HIGH = 90.f;    // a temperature bar / meter: empty at 30 °C, full at 90 °C
+    constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 % (fallback when the gradient brush cannot be made)
+    constexpr BYTE SPARK_AREA_TOP_ALPHA = 110;          // the area's fade starts at 43 % under the line...
+    constexpr BYTE SPARK_BASELINE_ALPHA = 90;           // ...and ends at a 35 % hairline
     constexpr float SPARK_MIN_SCALE = 10.f;             // the graph's top: max(10, peak x 1.3)
     constexpr float SPARK_HEADROOM = 1.3f;
     // Minimal: two lines per device like Classic (the value over the temperature), a small colour dot before them; the
@@ -512,7 +516,7 @@ void CTaskBarModernLayout::BuildGroups(const std::vector<CommonDisplayItem>& ite
         switch (item.ItemType())
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: kind = GroupKind::CPU; break;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: kind = GroupKind::GPU; break;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: kind = GroupKind::GPU; break;
         case TDI_MEMORY: kind = GroupKind::RAM; break;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: kind = GroupKind::NET; break;
         case TDI_HDD_USAGE: case TDI_HDD_TEMP: kind = GroupKind::DISK; break;
@@ -575,7 +579,7 @@ namespace
         switch (item)
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: kind = static_cast<int>(RingKind::CPU); return true;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: kind = static_cast<int>(RingKind::GPU); return true;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: kind = static_cast<int>(RingKind::GPU); return true;
         case TDI_MEMORY: kind = static_cast<int>(RingKind::RAM); return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: kind = static_cast<int>(RingKind::NET); return true;
         case TDI_HDD_USAGE: case TDI_HDD_TEMP: kind = static_cast<int>(RingKind::DISK); return true;
@@ -972,6 +976,16 @@ int CTaskBarModernLayout::Layout(const Settings& settings, const std::vector<Com
         cur += m_sp.capsule_pad;
         m_capsule_right = cur;
     }
+    m_more_x = m_more_w = 0.f;
+    m_more_text.clear();
+    if (m_dropped_groups > 0 && !m_groups.empty())
+    {
+        m_more_text = L"+" + std::to_wstring(m_dropped_groups);
+        const float pad = MORE_CHIP_PAD * m_sp.scale;
+        m_more_x = std::round(cur + m_sp.group_gap / 2.f);
+        m_more_w = std::ceil(MeasureText(ROLE_LABEL_SMALL, m_more_text) + 2.f * pad);
+        cur = m_more_x + m_more_w;
+    }
     return static_cast<int>(std::ceil(cur));
 }
 
@@ -1140,9 +1154,9 @@ std::wstring CTaskBarModernLayout::GetTemperatureText(float temperature, bool sa
 void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line& line) const
 {
     const DisplayItem item = group.items.front();
-    if (IsTemperatureItem(item) || item == TDI_CPU_FREQ)
+    if (IsTemperatureItem(item) || item == TDI_CPU_FREQ || item == TDI_GPU_VRAM)
     {
-        //Compact: "51°", "4.8G"
+        //Compact: "51°", "4.8G", video memory "2.1G"
         Line secondary;
         Group single{ group };
         single.items.assign(1, item);
@@ -1154,7 +1168,7 @@ void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line&
         //A primary temperature takes the temperature scale colour
         COLORREF color = GetValueColor();
         if (IsTemperatureItem(item) && GetTemperatureValue(item) > 0.f && IsReactive(group))
-            color = GetTemperatureColor(GetTemperatureValue(item));
+            color = GetItemTemperatureColor(item, GetTemperatureValue(item));
         line.runs.push_back({ text, ROLE_VALUE, color, item });
         return;
     }
@@ -1199,6 +1213,21 @@ void CTaskBarModernLayout::AddSecondaryRuns(const Group& group, size_t first, bo
             {
                 wchar_t buff[32];
                 swprintf_s(buff, L"%.1f", theApp.m_cpu_freq);
+                text = buff;
+            }
+            text += L'G';
+        }
+        else if (item == TDI_GPU_VRAM)
+        {
+            //Video memory in use, GB: "2.1G" (as compact as the CPU clock)
+            if (sample)
+                text = SampleNumber(L"00.0", ROLE_SECONDARY);
+            else if (theApp.m_gpu_vram_usage < 0)
+                text = L"--";
+            else
+            {
+                wchar_t buff[32];
+                swprintf_s(buff, L"%.1f", static_cast<double>(theApp.m_gpu_vram_used) / (1024.0 * 1024.0 * 1024.0));
                 text = buff;
             }
             text += L'G';
@@ -1594,7 +1623,7 @@ COLORREF CTaskBarModernLayout::GetSecondaryColor(DisplayItem item) const
 {
     //Temperatures by heat band; other secondary values (frequency) in the neutral grey
     if (IsTemperatureItem(item))
-        return GetTemperatureColor(GetTemperatureValue(item));
+        return GetItemTemperatureColor(item, GetTemperatureValue(item));
     return GetUnitColor();
 }
 
@@ -1764,6 +1793,7 @@ namespace
         { 78.f, RGB(0xFB, 0x92, 0x3C), RGB(0xC2, 0x41, 0x0C) },     //orange
         { 90.f, RGB(0xF8, 0x71, 0x71), RGB(0xB9, 0x1C, 0x1C) },     //red
     };
+    constexpr float TEMPERATURE_ORANGE_AT = 78.f, TEMPERATURE_RED_AT = 90.f;     //the scale's orange and red stops
     const ColorStop USAGE_SCALE[]{
         { 0.f, RGB(0xA7, 0xF3, 0xD0), RGB(0x04, 0x78, 0x57) },      //mint
         { 50.f, RGB(0xFD, 0xE0, 0x47), RGB(0xA1, 0x62, 0x07) },     //yellow
@@ -1783,6 +1813,27 @@ namespace
 COLORREF CTaskBarModernLayout::GetTemperatureColor(float temperature) const
 {
     return TemperatureColor(temperature, m_settings.light);
+}
+
+COLORREF CTaskBarModernLayout::GetItemTemperatureColor(DisplayItem item, float temperature) const
+{
+    //1.0.1 polish P9: with a temperature alert set, red means "the alert is reached": below it the scale stops at
+    //orange, at or above it the number is red. No alert: the plain scale (red from 90 C).
+    const auto& general = theApp.m_general_data;
+    const decltype(general.cpu_temp_tip)* tip = nullptr;
+    switch (item)
+    {
+    case TDI_CPU_TEMP: tip = &general.cpu_temp_tip; break;
+    case TDI_GPU_TEMP: tip = &general.gpu_temp_tip; break;
+    case TDI_HDD_TEMP: tip = &general.hdd_temp_tip; break;
+    case TDI_MAIN_BOARD_TEMP: tip = &general.mainboard_temp_tip; break;
+    default: break;
+    }
+    if (temperature <= 0.f || tip == nullptr || !tip->enable || tip->tip_value <= 0)
+        return GetTemperatureColor(temperature);
+    if (temperature >= static_cast<float>(tip->tip_value))
+        return TemperatureColor(TEMPERATURE_RED_AT, m_settings.light);
+    return TemperatureColor((std::min)(temperature, TEMPERATURE_ORANGE_AT), m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::TemperatureColor(float temperature, bool light)
@@ -2489,6 +2540,23 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
             }
         }
     }
+
+    //1.0.1 polish P8 (#29): groups left out for want of room show as a "+N" chip at the end (its tooltip names them)
+    if (m_more_w > 0.f)
+    {
+        const TextEntry* entry = GetText(ROLE_LABEL_SMALL, m_more_text);
+        if (entry != nullptr)
+        {
+            const float chip_h = std::round(m_role_em[ROLE_LABEL_SMALL] * 1.5f);
+            const float top = std::round((height - chip_h) / 2.f);
+            const D2D1_RECT_F chip{ m_more_x, top, m_more_x + m_more_w, top + chip_h };
+            const float radius = chip_h / 2.f;
+            dc->FillRoundedRectangle(D2D1::RoundedRect(chip, radius, radius), drawer.GetSolidBrush(GetUnitColor(), MORE_CHIP_ALPHA));
+            const float baseline = std::round(top + chip_h / 2.f + m_role_em[ROLE_LABEL_SMALL] * m_cap_ratio / 2.f);
+            dc->DrawTextLayout(D2D1::Point2F(m_more_x + (m_more_w - entry->width) / 2.f, baseline - entry->baseline),
+                entry->layout.Get(), drawer.GetSolidBrush(GetValueColor(), 255));
+        }
+    }
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -2537,6 +2605,8 @@ namespace
         }
         if (item == TDI_CPU_FREQ)
             return theApp.m_cpu_freq > 0.f ? theApp.m_cpu_freq : DetailHistory::GAP;
+        if (item == TDI_GPU_VRAM)
+            return theApp.m_gpu_vram_usage >= 0 ? static_cast<float>(theApp.m_gpu_vram_usage) : DetailHistory::GAP;
         return DetailHistory::GAP;
     }
 
@@ -2557,7 +2627,7 @@ void CTaskBarModernLayout::RecordHistory()
         while (series.size() > capacity)
             series.pop_front();
     };
-    for (DisplayItem item : { TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_HDD_TEMP, TDI_MAIN_BOARD_TEMP, TDI_CPU_FREQ })
+    for (DisplayItem item : { TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_HDD_TEMP, TDI_MAIN_BOARD_TEMP, TDI_CPU_FREQ, TDI_GPU_VRAM })
         push(static_cast<int>(item), HistoryValue(item));
     //Built-in groups whose value is a sensor (FAN / SENSOR groups: CRingEngine keeps their history)
     CRingEngine& engine = CRingEngine::Instance();
@@ -2585,6 +2655,17 @@ void CTaskBarModernLayout::RecordHistory()
 void CTaskBarModernLayout::ClearHistory()
 {
     GetStyleHistory().series.clear();
+}
+
+std::wstring CTaskBarModernLayout::GetMinimalInitial(const Group& group) const
+{
+    const std::wstring label = GetGroupLabel(group);
+    for (wchar_t ch : label)
+    {
+        if (iswalnum(ch))
+            return std::wstring(1, static_cast<wchar_t>(towupper(ch)));
+    }
+    return std::wstring();
 }
 
 float CTaskBarModernLayout::Pick(float normal, float tight) const
@@ -2694,9 +2775,14 @@ void CTaskBarModernLayout::BuildCell(const Group& group, bool sample, Cell& cell
         }
         else if (IsTemperatureItem(item))
         {
-            //A temperature: its position on 0-100 °C (like the mainboard ring)
+            //A temperature: its position on 30-90 °C (1.0.1 polish P7: on 0-100 an idle 44 °C board read as a half-full bar)
             const float temperature = GetTemperatureValue(item);
-            cell.level = temperature <= 0.f ? -1.f : ClampLevel(temperature);
+            cell.level = temperature <= 0.f ? -1.f : (std::max)(1.f, ClampLevel((temperature - TEMP_LEVEL_LOW) * 100.f / (TEMP_LEVEL_HIGH - TEMP_LEVEL_LOW)));
+        }
+        else if (item == TDI_GPU_VRAM)
+        {
+            //Video memory alone in its group (GPU usage hidden): the share of dedicated memory in use
+            cell.level = theApp.m_gpu_vram_usage < 0 ? -1.f : ClampLevel(static_cast<float>(theApp.m_gpu_vram_usage));
         }
         cell.graphic = (group.kind != GroupKind::TODAY);
     }
@@ -2743,7 +2829,10 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
         Cell cell;
         BuildCell(group, true, cell);
         const float dot = MINIMAL_DOT * s;
-        const float text_x = std::round(x + dot + Pick(MINIMAL_DOT_GAP, MINIMAL_DOT_GAP_TIGHT));
+        //1.0.1 polish P3: the device's initial in its colour instead of a colour-only dot (colour-blind users)
+        const std::wstring initial = GetMinimalInitial(group);
+        const float mark_w = initial.empty() ? dot : (std::max)(dot, std::ceil(MeasureText(ROLE_LABEL_SMALL, initial)));
+        const float text_x = std::round(x + mark_w + Pick(MINIMAL_DOT_GAP, MINIMAL_DOT_GAP_TIGHT));
         const float value_w = std::ceil(MeasureLine(cell.value));
         const float secondary_w = std::ceil(MeasureLine(cell.secondary));
         float block_top{}, block_bottom{};
@@ -2768,7 +2857,8 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
         //The dot centred on the block of text
         group.graphic_x = std::round(x);
         group.graphic_y = (block_top + block_bottom) / 2.f - dot / 2.f;
-        group.graphic_w = group.graphic_h = dot;
+        group.graphic_w = mark_w;
+        group.graphic_h = dot;
         group.text_x = text_x;
         group.text_w = (std::max)(value_w, secondary_w);
         for (int k = 0; k < 2; k++)
@@ -3075,7 +3165,12 @@ void CTaskBarModernLayout::DrawSparkline(ID2D1DeviceContext* dc, CTaskBarDlgDraw
     const D2D1_RECT_F box{ group.graphic_x, group.graphic_y, group.graphic_x + group.graphic_w, group.graphic_y + group.graphic_h };
     const float radius = SPARK_BOX_RADIUS * s;
     const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(box, radius, radius);
-    dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(color, SPARK_BOX_ALPHA));
+    //No box (1.0.1 polish P6: solid boxes looked heavy next to the Windows icons): a baseline hairline, the line,
+    //and an area that fades out towards the baseline
+    {
+        const float hair = (std::max)(1.f, std::round(s));
+        dc->FillRectangle(D2D1::RectF(box.left, box.bottom - hair, box.right, box.bottom), drawer.GetSolidBrush(color, SPARK_BASELINE_ALPHA));
+    }
 
     std::vector<float> values;
     const int kind = GetCellHistory(group, values);
@@ -3157,7 +3252,17 @@ void CTaskBarModernLayout::DrawSparkline(ID2D1DeviceContext* dc, CTaskBarDlgDraw
     if (FAILED(m_p_factory->CreateRoundedRectangleGeometry(rounded, &p_clip)))
         return;
     dc->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), p_clip.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE), nullptr);
-    dc->FillGeometry(p_area.Get(), drawer.GetSolidBrush(color, SPARK_AREA_ALPHA));
+    {
+        const D2D1_COLOR_F c{ GetRValue(color) / 255.f, GetGValue(color) / 255.f, GetBValue(color) / 255.f, 1.f };
+        D2D1_GRADIENT_STOP stops[2]{ { 0.f, { c.r, c.g, c.b, SPARK_AREA_TOP_ALPHA / 255.f } }, { 1.f, { c.r, c.g, c.b, 0.f } } };
+        ComPtr<ID2D1GradientStopCollection> p_stops{};
+        ComPtr<ID2D1LinearGradientBrush> p_fade{};
+        if (SUCCEEDED(dc->CreateGradientStopCollection(stops, 2, &p_stops))
+            && SUCCEEDED(dc->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(D2D1::Point2F(0.f, plot_top), D2D1::Point2F(0.f, box.bottom)), p_stops.Get(), &p_fade)))
+            dc->FillGeometry(p_area.Get(), p_fade.Get());
+        else
+            dc->FillGeometry(p_area.Get(), drawer.GetSolidBrush(color, SPARK_AREA_ALPHA));
+    }
     dc->DrawGeometry(p_line.Get(), drawer.GetSolidBrush(color, 255), stroke, m_p_round_stroke.Get());
     dc->PopLayer();
 }
@@ -3219,8 +3324,20 @@ void CTaskBarModernLayout::DrawCell(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
     {
     case TASKBAR_STYLE_MINIMAL:
     {
-        const float r = group.graphic_w / 2.f;
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(group.graphic_x + r, group.graphic_y + r), r, r), drawer.GetSolidBrush(accent, 255));
+        const std::wstring initial = GetMinimalInitial(group);
+        if (!initial.empty())
+        {
+            Line mark;
+            mark.runs.push_back({ initial, ROLE_LABEL_SMALL, accent });
+            const float cy = group.graphic_y + group.graphic_h / 2.f;
+            const float width = MeasureLine(mark);
+            DrawLineAt(dc, drawer, group, mark, group.graphic_x + (group.graphic_w - width) / 2.f, width, std::round(cy + GetLineCap(mark) / 2.f));
+        }
+        else
+        {
+            const float r = group.graphic_h / 2.f;
+            dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(group.graphic_x + group.graphic_w / 2.f, group.graphic_y + r), r, r), drawer.GetSolidBrush(accent, 255));
+        }
         DrawLineAt(dc, drawer, group, cell.value, group.text_x, group.text_w, group.cell_baseline[0]);
         if (!cell.secondary.runs.empty() && group.line_count >= 2)
             DrawLineAt(dc, drawer, group, cell.secondary, group.text_x, group.text_w, group.cell_baseline[1]);

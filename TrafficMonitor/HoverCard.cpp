@@ -9,6 +9,8 @@
 #include "DetailFormat.h"
 #include "DetailFlyoutModel.h"
 #include "ReadingsLog.h"
+#include "DeviceBattery.h"
+#include "TaskBarModernLayout.h"
 #include "FluentControls.h"
 #include "TrafficMonitor.h"
 #include "Common.h"
@@ -105,6 +107,12 @@ namespace
         return std::wstring(text.GetString());
     }
 
+    // A fan at 0 RPM reads "Stopped", as in the details flyout (it said "0 RPM" here)
+    std::wstring FanRpm(float rpm)
+    {
+        return rpm < 1.f ? std::wstring(CCommon::LoadText(IDS_RING_STOPPED).GetString()) : DetailFormat::Rpm(rpm);
+    }
+
     bool SystemUsesLight()
     {
         DWORD value = 0, size = sizeof(value);
@@ -143,6 +151,18 @@ namespace
     {
         if (!value.empty() && stats.size() < 6)
             stats.push_back({ T(key, fallback), value });
+    }
+
+    // A peak tile: the time goes on the caption line ("Peak download · 2:32 PM"), the value alone below it. In one
+    // line ("112 MB/s at 2:32 PM") it was cut off in the half-width tiles.
+    void AddPeakStat(std::vector<Stat>& stats, const wchar_t* key, const wchar_t* fallback, const DetailPeak& peak, const std::wstring& value)
+    {
+        if (!peak.valid || value.empty() || stats.size() >= 6)
+            return;
+        std::wstring caption = T(key, fallback);
+        if (peak.hour >= 0)
+            caption += L" · " + DetailFormat::ClockTime(peak.hour, peak.minute);
+        stats.push_back({ caption, value });
     }
 
     // A speed reading in the taskbar speed ring's colour, with its direction mark
@@ -340,6 +360,25 @@ namespace
                     today_row.sub += L"  ·  " + T(L"TXT_HC_SESSION", L"Since start") + L" " + Bytes(net.session_up.value + net.session_down.value);
                 c.rows.push_back(today_row);
             }
+            // Bluetooth devices that report a battery (mouse, keyboard, headset): one row each, low ones in red
+            {
+                const auto devices = CDeviceBattery::Instance().GetDevices();
+                const int limit = theApp.m_general_data.device_battery_tip.tip_value;
+                size_t shown = 0;
+                for (const auto& device : devices)
+                {
+                    if (shown == 3 && devices.size() > 4)
+                    {
+                        c.rows.push_back({ Fmt(L"+%d", static_cast<int>(devices.size() - 3)), T(L"TXT_HC_DEVICES", L"Devices") });
+                        break;
+                    }
+                    Stat row{ device.name, Fmt(L"%d%%", device.percent) };
+                    if (device.percent <= limit)
+                        row.color = CTaskBarModernLayout::TemperatureColor(95.f, g.light);
+                    c.rows.push_back(row);
+                    shown++;
+                }
+            }
             // Fans: the CPU fan (or the fastest one) as the value, the next three (GPU fan included) under it
             {
                 struct FanReading { std::wstring name; float rpm; };
@@ -356,7 +395,7 @@ namespace
                     if (main_it == fans.end())
                         main_it = std::max_element(fans.begin(), fans.end(), [](const FanReading& a, const FanReading& b)
                             { return a.rpm < b.rpm; });
-                    Stat fan_row{ T(L"TXT_HC_FANS", L"Fans") + L" · " + main_it->name, Rpm(main_it->rpm) };
+                    Stat fan_row{ T(L"TXT_HC_FANS", L"Fans") + L" · " + main_it->name, FanRpm(main_it->rpm) };
                     fan_row.icon = StatIcon::Fan;
                     fan_row.icon_color = DetailFly::DeviceColor(DetailDevice::BOARD, g.light, -1);
                     int listed = 0;
@@ -364,15 +403,10 @@ namespace
                     {
                         if (it == main_it)
                             continue;
-                        std::wstring rpm = Rpm(it->rpm);
-                        const size_t unit = rpm.rfind(L" RPM");
-                        if (unit != std::wstring::npos)
-                            rpm.erase(unit);
-                        fan_row.sub += (fan_row.sub.empty() ? L"" : L"  ·  ") + it->name + L" " + rpm;
+                        //Each fan with its own unit: a stopped one reads "Stopped", not "Stopped RPM"
+                        fan_row.sub += (fan_row.sub.empty() ? L"" : L"  ·  ") + it->name + L" " + FanRpm(it->rpm);
                         ++listed;
                     }
-                    if (!fan_row.sub.empty())
-                        fan_row.sub += L" RPM";
                     c.rows.push_back(fan_row);
                 }
             }
@@ -438,7 +472,7 @@ namespace
                 AddStat(c.stats, L"TXT_HC_CLOCK", L"Clock", ClockGhz(theApp.m_cpu_freq));
             if (cpu.package_power)
                 AddStat(c.stats, L"TXT_HC_POWER", L"Power", Power(cpu.package_power.value));
-            AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(cpu.peak_usage, Percent(cpu.peak_usage.value)));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK", L"Peak today", cpu.peak_usage, Percent(cpu.peak_usage.value));
             break;
         }
         case DetailDevice::GPU:
@@ -463,8 +497,8 @@ namespace
             if (gpu.power)
                 AddStat(c.stats, L"TXT_HC_POWER", L"Power", Power(gpu.power.value));
             if (gpu.fan_rpm)
-                AddStat(c.stats, L"TXT_HC_FAN", L"Fan", Rpm(gpu.fan_rpm.value));
-            AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(gpu.peak_usage, Percent(gpu.peak_usage.value)));
+                AddStat(c.stats, L"TXT_HC_FAN", L"Fan", FanRpm(gpu.fan_rpm.value));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK", L"Peak today", gpu.peak_usage, Percent(gpu.peak_usage.value));
             break;
         }
         case DetailDevice::RAM:
@@ -491,7 +525,7 @@ namespace
                 AddStat(c.stats, L"TXT_HC_SPEED", L"Speed", Fmt(L"%d MT/s", ram.configured_speed_mts.value));
             if (theApp.m_memory_temperature > 0)
                 AddStat(c.stats, L"TXT_HC_TEMP", L"Temperature", Temperature(theApp.m_memory_temperature));
-            AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(ram.peak_usage, Percent(ram.peak_usage.value)));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK", L"Peak today", ram.peak_usage, Percent(ram.peak_usage.value));
             break;
         }
         case DetailDevice::BOARD:
@@ -526,7 +560,7 @@ namespace
             {
                 if (c.rows.size() >= 6)
                     break;
-                c.rows.push_back({ fan.name, Rpm(fan.value) });
+                c.rows.push_back({ fan.name, FanRpm(fan.value) });
             }
             if (board.fans.size() > 6)
                 c.rows.push_back({ Fmt(L"+%d", static_cast<int>(board.fans.size() - 6)), T(L"TXT_HC_MORE", L"more in details") });
@@ -574,7 +608,7 @@ namespace
             c.spark2_color = DetailFly::NetColor(true, g.light);
             AddSpeedStat(c.stats, false, Speed(theApp.m_in_speed));
             AddSpeedStat(c.stats, true, Speed(theApp.m_out_speed));
-            AddStat(c.stats, L"TXT_HC_PEAK_DOWN", L"Peak download", PeakText(net.peak_down, Speed(static_cast<unsigned long long>(net.peak_down.value))));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK_DOWN", L"Peak download", net.peak_down, Speed(static_cast<unsigned long long>(net.peak_down.value)));
             if (net.session_up && net.session_down)
                 AddStat(c.stats, L"TXT_HC_SESSION", L"Since start", Bytes(net.session_up.value + net.session_down.value));
             break;
@@ -1109,7 +1143,7 @@ namespace
                         DrawMiniIcon(rt, factory, brush.Get(), r.icon, rl, ry + ROW_H / 2.f + dy,
                             r.icon_color != 0 ? r.icon_color : pal.subtitle, opacity);
                     text(f_row.Get(), r.label, rl + icon_pad, ry, label_end, ry + ROW_H, pal.subtitle);
-                    text(f_row_v.Get(), r.value, rr - value_w, ry, rr, ry + ROW_H, pal.primary);
+                    text(f_row_v.Get(), r.value, rr - value_w, ry, rr, ry + ROW_H, r.color != 0 ? r.color : pal.primary);
                     ry += ROW_H;
                     if (!r.sub.empty())
                     {
