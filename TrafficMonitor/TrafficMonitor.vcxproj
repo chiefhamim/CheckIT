@@ -875,6 +875,7 @@
     <ClInclude Include="TabDlg.h" />
     <ClInclude Include="FluentControls.h" />
     <ClInclude Include="HoverCard.h" />
+    <ClInclude Include="DeviceBattery.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="TaskbarColorDlg.h" />
     <ClInclude Include="TaskbarDefaultStyle.h" />
@@ -1014,6 +1015,7 @@
     <ClCompile Include="TabDlg.cpp" />
     <ClCompile Include="FluentControls.cpp" />
     <ClCompile Include="HoverCard.cpp" />
+    <ClCompile Include="DeviceBattery.cpp" />
     <ClCompile Include="TaskbarColorDlg.cpp" />
     <ClCompile Include="TaskbarDefaultStyle.cpp" />
     <ClCompile Include="TaskBarDlg.cpp" />

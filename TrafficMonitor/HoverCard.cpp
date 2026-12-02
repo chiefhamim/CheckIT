@@ -9,6 +9,8 @@
 #include "DetailFormat.h"
 #include "DetailFlyoutModel.h"
 #include "ReadingsLog.h"
+#include "DeviceBattery.h"
+#include "TaskBarModernLayout.h"
 #include "FluentControls.h"
 #include "TrafficMonitor.h"
 #include "Common.h"
@@ -358,6 +360,25 @@ namespace
                     today_row.sub += L"  ·  " + T(L"TXT_HC_SESSION", L"Since start") + L" " + Bytes(net.session_up.value + net.session_down.value);
                 c.rows.push_back(today_row);
             }
+            // Bluetooth devices that report a battery (mouse, keyboard, headset): one row each, low ones in red
+            {
+                const auto devices = CDeviceBattery::Instance().GetDevices();
+                const int limit = theApp.m_general_data.device_battery_tip.tip_value;
+                size_t shown = 0;
+                for (const auto& device : devices)
+                {
+                    if (shown == 3 && devices.size() > 4)
+                    {
+                        c.rows.push_back({ Fmt(L"+%d", static_cast<int>(devices.size() - 3)), T(L"TXT_HC_DEVICES", L"Devices") });
+                        break;
+                    }
+                    Stat row{ device.name, Fmt(L"%d%%", device.percent) };
+                    if (device.percent <= limit)
+                        row.color = CTaskBarModernLayout::TemperatureColor(95.f, g.light);
+                    c.rows.push_back(row);
+                    shown++;
+                }
+            }
             // Fans: the CPU fan (or the fastest one) as the value, the next three (GPU fan included) under it
             {
                 struct FanReading { std::wstring name; float rpm; };
@@ -382,15 +403,10 @@ namespace
                     {
                         if (it == main_it)
                             continue;
-                        std::wstring rpm = FanRpm(it->rpm);
-                        const size_t unit = rpm.rfind(L" RPM");
-                        if (unit != std::wstring::npos)
-                            rpm.erase(unit);
-                        fan_row.sub += (fan_row.sub.empty() ? L"" : L"  ·  ") + it->name + L" " + rpm;
+                        //Each fan with its own unit: a stopped one reads "Stopped", not "Stopped RPM"
+                        fan_row.sub += (fan_row.sub.empty() ? L"" : L"  ·  ") + it->name + L" " + FanRpm(it->rpm);
                         ++listed;
                     }
-                    if (!fan_row.sub.empty())
-                        fan_row.sub += L" RPM";
                     c.rows.push_back(fan_row);
                 }
             }
@@ -1127,7 +1143,7 @@ namespace
                         DrawMiniIcon(rt, factory, brush.Get(), r.icon, rl, ry + ROW_H / 2.f + dy,
                             r.icon_color != 0 ? r.icon_color : pal.subtitle, opacity);
                     text(f_row.Get(), r.label, rl + icon_pad, ry, label_end, ry + ROW_H, pal.subtitle);
-                    text(f_row_v.Get(), r.value, rr - value_w, ry, rr, ry + ROW_H, pal.primary);
+                    text(f_row_v.Get(), r.value, rr - value_w, ry, rr, ry + ROW_H, r.color != 0 ? r.color : pal.primary);
                     ry += ROW_H;
                     if (!r.sub.empty())
                     {

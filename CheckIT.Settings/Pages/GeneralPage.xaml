@@ -146,6 +146,13 @@
                         <c:RowToggle x:Name="MbdTempToggle" Toggled="OnAlertToggled" />
                     </StackPanel>
                 </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowBatteryTip" Header="Bluetooth device battery at or below">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <NumberBox x:Name="BatteryValue" Width="112" Minimum="1" Maximum="99" SpinButtonPlacementMode="Inline" ValueChanged="OnNumberChanged" />
+                        <TextBlock Text="%" VerticalAlignment="Center" MinWidth="16" />
+                        <c:RowToggle x:Name="BatteryToggle" Toggled="OnAlertToggled" />
+                    </StackPanel>
+                </tk:SettingsCard>
 
                 <TextBlock x:Name="HdrHardware" Text="Hardware monitoring" Style="{StaticResource SectionHeaderStyle}" />
                 <tk:SettingsCard x:Name="RowSensors" Header="Read sensors for">

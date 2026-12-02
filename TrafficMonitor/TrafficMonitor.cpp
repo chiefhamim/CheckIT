@@ -191,6 +191,8 @@ void CTrafficMonitorApp::LoadConfig()
     m_general_data.traffic_tip_unit = ini.GetInt(L"notify_tip", L"traffic_tip_unit", 0);
     m_general_data.memory_usage_tip.enable = ini.GetBool(L"notify_tip", L"memory_usage_tip_enable", false);
     m_general_data.memory_usage_tip.tip_value = ini.GetInt(L"notify_tip", L"memory_tip_value", 80);
+    m_general_data.device_battery_tip.enable = ini.GetBool(L"notify_tip", L"device_battery_tip_enable", true);
+    m_general_data.device_battery_tip.tip_value = (std::max)(1, (std::min)(99, ini.GetInt(L"notify_tip", L"device_battery_tip_value", 20)));
     m_general_data.cpu_temp_tip.enable = ini.GetBool(L"notify_tip", L"cpu_temperature_tip_enable", false);
     m_general_data.cpu_temp_tip.tip_value = ini.GetInt(L"notify_tip", L"cpu_temperature_tip_value", 80);
     m_general_data.gpu_temp_tip.enable = ini.GetBool(L"notify_tip", L"gpu_temperature_tip_enable", false);
@@ -486,6 +488,8 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"notify_tip", L"traffic_tip_unit", m_general_data.traffic_tip_unit);
     ini.WriteBool(L"notify_tip", L"memory_usage_tip_enable", m_general_data.memory_usage_tip.enable);
     ini.WriteInt(L"notify_tip", L"memory_tip_value", m_general_data.memory_usage_tip.tip_value);
+    ini.WriteBool(L"notify_tip", L"device_battery_tip_enable", m_general_data.device_battery_tip.enable);
+    ini.WriteInt(L"notify_tip", L"device_battery_tip_value", m_general_data.device_battery_tip.tip_value);
     ini.WriteBool(L"notify_tip", L"cpu_temperature_tip_enable", m_general_data.cpu_temp_tip.enable);
     ini.WriteInt(L"notify_tip", L"cpu_temperature_tip_value", m_general_data.cpu_temp_tip.tip_value);
     ini.WriteBool(L"notify_tip", L"gpu_temperature_tip_enable", m_general_data.gpu_temp_tip.enable);

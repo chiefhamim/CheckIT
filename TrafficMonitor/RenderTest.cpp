@@ -13,6 +13,7 @@
 #include "DetailData.h"
 #include "CheckitRings.h"
 #include "UsageHistory.h"
+#include "DeviceBattery.h"
 #include "WindowsSettingHelper.h"
 #include "TaskbarDefaultStyle.h"
 #include "D2D1Support.h"
@@ -468,6 +469,8 @@ namespace
         theApp.m_used_memory = r.ram >= 0 ? static_cast<int>(static_cast<long long>(TOTAL_MEMORY_KB) * r.ram / 100) : 0;
         theApp.m_gpu_usage = r.gpu;
         theApp.m_hdd_usage = r.hdd;
+        //Bluetooth devices with a battery (the summary hover card): one low
+        CDeviceBattery::Instance().SetDevicesForTest({ { L"MX Master 3S", L"t1", 80 }, { L"Keyboard K380", L"t2", 15 }, { L"WH-1000XM5", L"t3", 55 } });
         //Video memory: 16 GB card, 13 % in use at idle, nearly full at 100 % GPU
         theApp.m_gpu_vram_total = 16ULL * 1024 * 1024 * 1024;
         theApp.m_gpu_vram_used = r.gpu < 0 ? 0 : static_cast<unsigned long long>(theApp.m_gpu_vram_total * (0.13 + 0.86 * r.gpu / 100.0));

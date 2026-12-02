@@ -468,6 +468,7 @@ struct GeneralSettingData
     NotifyTipSettings gpu_temp_tip;         //显卡温度超出提示
     NotifyTipSettings hdd_temp_tip;         //硬盘温度超出提示
     NotifyTipSettings mainboard_temp_tip;   //主板温度超出提示
+    NotifyTipSettings device_battery_tip{ true, 20 };     //a Bluetooth device's battery at or below tip_value % (1.0.1)
 
 
     //语言
