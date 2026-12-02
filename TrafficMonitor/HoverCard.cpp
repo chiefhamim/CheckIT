@@ -105,6 +105,12 @@ namespace
         return std::wstring(text.GetString());
     }
 
+    // A fan at 0 RPM reads "Stopped", as in the details flyout (it said "0 RPM" here)
+    std::wstring FanRpm(float rpm)
+    {
+        return rpm < 1.f ? std::wstring(CCommon::LoadText(IDS_RING_STOPPED).GetString()) : DetailFormat::Rpm(rpm);
+    }
+
     bool SystemUsesLight()
     {
         DWORD value = 0, size = sizeof(value);
@@ -356,7 +362,7 @@ namespace
                     if (main_it == fans.end())
                         main_it = std::max_element(fans.begin(), fans.end(), [](const FanReading& a, const FanReading& b)
                             { return a.rpm < b.rpm; });
-                    Stat fan_row{ T(L"TXT_HC_FANS", L"Fans") + L" · " + main_it->name, Rpm(main_it->rpm) };
+                    Stat fan_row{ T(L"TXT_HC_FANS", L"Fans") + L" · " + main_it->name, FanRpm(main_it->rpm) };
                     fan_row.icon = StatIcon::Fan;
                     fan_row.icon_color = DetailFly::DeviceColor(DetailDevice::BOARD, g.light, -1);
                     int listed = 0;
@@ -364,7 +370,7 @@ namespace
                     {
                         if (it == main_it)
                             continue;
-                        std::wstring rpm = Rpm(it->rpm);
+                        std::wstring rpm = FanRpm(it->rpm);
                         const size_t unit = rpm.rfind(L" RPM");
                         if (unit != std::wstring::npos)
                             rpm.erase(unit);
@@ -463,7 +469,7 @@ namespace
             if (gpu.power)
                 AddStat(c.stats, L"TXT_HC_POWER", L"Power", Power(gpu.power.value));
             if (gpu.fan_rpm)
-                AddStat(c.stats, L"TXT_HC_FAN", L"Fan", Rpm(gpu.fan_rpm.value));
+                AddStat(c.stats, L"TXT_HC_FAN", L"Fan", FanRpm(gpu.fan_rpm.value));
             AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(gpu.peak_usage, Percent(gpu.peak_usage.value)));
             break;
         }
@@ -526,7 +532,7 @@ namespace
             {
                 if (c.rows.size() >= 6)
                     break;
-                c.rows.push_back({ fan.name, Rpm(fan.value) });
+                c.rows.push_back({ fan.name, FanRpm(fan.value) });
             }
             if (board.fans.size() > 6)
                 c.rows.push_back({ Fmt(L"+%d", static_cast<int>(board.fans.size() - 6)), T(L"TXT_HC_MORE", L"more in details") });

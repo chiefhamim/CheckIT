@@ -2176,14 +2176,29 @@ namespace
             tiles.push_back({ Tx(IDS_RING_DUTY, L"Duty"), v.text2, pal.primary });
         if (have_value && v.max_seen > 0.f)
             tiles.push_back({ Tx(IDS_RING_HIGHEST_SEEN, L"Highest seen"), DF::Rpm(v.max_seen), pal.primary });
-        if (have_value && v.sensor_count > 0)
-            tiles.push_back({ Tx(L"IDS_FLY_FANS_READ", L"Fans read"), std::to_wstring(v.sensor_count), pal.primary });
+        //The headline is the fastest fan: say how many spin, so one number is not read as "CheckIT sees one fan"
+        const std::vector<FanInfo> list = engine.GetFans();
+        {
+            int spinning = 0, with_rpm = 0;
+            for (const auto& fan : list)
+            {
+                if (!fan.rpm)
+                    continue;
+                ++with_rpm;
+                if (fan.rpm.value >= 1.f)
+                    ++spinning;
+            }
+            if (with_rpm > 0)
+                tiles.push_back({ Tx(L"IDS_FLY_FANS_SPINNING", L"Spinning"), TxFormat(L"IDS_FLY_N_OF_M", L"<%1%> of <%2%>", { std::to_wstring(spinning), std::to_wstring(with_rpm) }), pal.primary });
+            else if (have_value && v.sensor_count > 0)
+                tiles.push_back({ Tx(L"IDS_FLY_FANS_READ", L"Fans read"), std::to_wstring(v.sensor_count), pal.primary });
+        }
         Add(m.left, TilesBlock(std::move(tiles)));
 
         //Every fan the sensors report, the selected ones first, in one section per chip (its name on the caption line)
         std::vector<Block> sections;
-        const std::vector<FanInfo> list = engine.GetFans();
-        bool board_fan = false;
+        bool board_fan = false, board_stopped = false;
+        const COLORREF warn = CTaskBarModernLayout::TemperatureColor(95.f, light);
         auto add_fan = [&](const FanInfo& fan)
         {
             // One format: "1,040 RPM · 45% duty", "Stopped · 30% duty", "Stopped (zero-RPM mode) · 30% duty"
@@ -2203,9 +2218,15 @@ namespace
                 sections.push_back(MakeSection(Tx(IDS_RING_FANS, L"FANS"), fan.hardware_name));
                 section = sections.end() - 1;
             }
-            section->rows.push_back(MakeRow(fan.name, value, pal.primary));
+            //0 RPM while the header is driven hard: a stalled pump or fan (or nothing that reports speed). Warn.
+            const bool stalled = stopped && !fan.idle_stop && fan.duty && fan.duty.value >= 60.f;
+            section->rows.push_back(MakeRow(fan.name, value, stalled ? warn : pal.primary));
             if (!fan.gpu)
+            {
                 board_fan = true;
+                if (stopped)
+                    board_stopped = true;
+            }
         };
         for (const auto& fan : list)
         {
@@ -2228,6 +2249,9 @@ namespace
         }
         if ((state == RingSensorState::Found || state == RingSensorState::NotFound) && !board_fan)
             sections.back().rows.push_back(MakeHint(Tx(IDS_RING_FANS_NEED_DRIVER, L"Mainboard fans need PawnIO and admin rights")));
+        if (board_stopped)
+            sections.back().rows.push_back(MakeHint(Tx(L"IDS_FLY_FAN_STOPPED_HINT",
+                L"Stopped = no speed signal: an empty header, fans on a hub (only one reports), or a fan without a speed wire.")));
         for (auto& section : sections)
             Add(m.right, std::move(section));
 
