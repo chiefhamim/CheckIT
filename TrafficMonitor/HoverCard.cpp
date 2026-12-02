@@ -151,6 +151,18 @@ namespace
             stats.push_back({ T(key, fallback), value });
     }
 
+    // A peak tile: the time goes on the caption line ("Peak download · 2:32 PM"), the value alone below it. In one
+    // line ("112 MB/s at 2:32 PM") it was cut off in the half-width tiles.
+    void AddPeakStat(std::vector<Stat>& stats, const wchar_t* key, const wchar_t* fallback, const DetailPeak& peak, const std::wstring& value)
+    {
+        if (!peak.valid || value.empty() || stats.size() >= 6)
+            return;
+        std::wstring caption = T(key, fallback);
+        if (peak.hour >= 0)
+            caption += L" · " + DetailFormat::ClockTime(peak.hour, peak.minute);
+        stats.push_back({ caption, value });
+    }
+
     // A speed reading in the taskbar speed ring's colour, with its direction mark
     void AddSpeedStat(std::vector<Stat>& stats, bool up, const std::wstring& value)
     {
@@ -444,7 +456,7 @@ namespace
                 AddStat(c.stats, L"TXT_HC_CLOCK", L"Clock", ClockGhz(theApp.m_cpu_freq));
             if (cpu.package_power)
                 AddStat(c.stats, L"TXT_HC_POWER", L"Power", Power(cpu.package_power.value));
-            AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(cpu.peak_usage, Percent(cpu.peak_usage.value)));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK", L"Peak today", cpu.peak_usage, Percent(cpu.peak_usage.value));
             break;
         }
         case DetailDevice::GPU:
@@ -470,7 +482,7 @@ namespace
                 AddStat(c.stats, L"TXT_HC_POWER", L"Power", Power(gpu.power.value));
             if (gpu.fan_rpm)
                 AddStat(c.stats, L"TXT_HC_FAN", L"Fan", FanRpm(gpu.fan_rpm.value));
-            AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(gpu.peak_usage, Percent(gpu.peak_usage.value)));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK", L"Peak today", gpu.peak_usage, Percent(gpu.peak_usage.value));
             break;
         }
         case DetailDevice::RAM:
@@ -497,7 +509,7 @@ namespace
                 AddStat(c.stats, L"TXT_HC_SPEED", L"Speed", Fmt(L"%d MT/s", ram.configured_speed_mts.value));
             if (theApp.m_memory_temperature > 0)
                 AddStat(c.stats, L"TXT_HC_TEMP", L"Temperature", Temperature(theApp.m_memory_temperature));
-            AddStat(c.stats, L"TXT_HC_PEAK", L"Peak today", PeakText(ram.peak_usage, Percent(ram.peak_usage.value)));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK", L"Peak today", ram.peak_usage, Percent(ram.peak_usage.value));
             break;
         }
         case DetailDevice::BOARD:
@@ -580,7 +592,7 @@ namespace
             c.spark2_color = DetailFly::NetColor(true, g.light);
             AddSpeedStat(c.stats, false, Speed(theApp.m_in_speed));
             AddSpeedStat(c.stats, true, Speed(theApp.m_out_speed));
-            AddStat(c.stats, L"TXT_HC_PEAK_DOWN", L"Peak download", PeakText(net.peak_down, Speed(static_cast<unsigned long long>(net.peak_down.value))));
+            AddPeakStat(c.stats, L"TXT_HC_PEAK_DOWN", L"Peak download", net.peak_down, Speed(static_cast<unsigned long long>(net.peak_down.value)));
             if (net.session_up && net.session_down)
                 AddStat(c.stats, L"TXT_HC_SESSION", L"Since start", Bytes(net.session_up.value + net.session_down.value));
             break;

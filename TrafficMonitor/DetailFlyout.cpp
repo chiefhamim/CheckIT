@@ -2480,7 +2480,7 @@ struct CDetailFlyout::Impl
                         grad.Reset();
                         D2D1_GRADIENT_STOP stops[2]{
                             { 0.f, ToColor(m_pal.background, from_top ? 210 : 0) },
-                            { 1.f, ToColor(m_pal.background, from_top ? 0 : 210) },
+                            { 1.f, ToColor(m_pal.background, from_top ? 0 : 245) },
                         };
                         ComPtr<ID2D1GradientStopCollection> coll{};
                         if (FAILED(rt->CreateGradientStopCollection(stops, 2, &coll))
@@ -2500,8 +2500,11 @@ struct CDetailFlyout::Impl
                 }
                 if (m_scroll < m_body_height - m_view_height - 0.5f)
                 {
-                    //(no edge line of its own: the footer's line is just under it)
-                    draw_fade(y - 24.f, y, false);
+                    //(no edge line of its own: the footer's line is just under it). A longer, fuller fade and a chevron:
+                    //with no scroll bar, a row cut at the edge read as the end of the list
+                    draw_fade(y - 36.f, y, false);
+                    if (CheckitIconFont::HasGlyph(GLYPH_CHEVRON_DOWN))
+                        Glyph(rt, GLYPH_CHEVRON_DOWN, W / 2.f, y - 9.f, m_pal.subtitle);
                 }
             }
         }
