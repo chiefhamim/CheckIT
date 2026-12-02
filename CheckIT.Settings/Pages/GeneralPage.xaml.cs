@@ -108,7 +108,7 @@ public sealed partial class GeneralPage : Page, ISettingsPage, IPageAction
         HwHdd.Content = Loc.T("TXT_HARD_DISK", "Hard disk");
         HwMbd.Content = Loc.T("TXT_MAIN_BOARD", "Mainboard");
         CpuTimeRadio.Content = Loc.T("TXT_USE_CPU_TIME_RADIO", "Processor time");
-        PdhRadio.Content = Loc.T("TXT_USE_PDH_RADIO", "Performance counter");
+        PdhRadio.Content = Loc.T("TXT_USE_PDH_RADIO", "Performance counter (matches Task Manager)");
         RegistryRadio.Content = Loc.T("TXT_AUTO_RUN_METHOD_REGESTRY", "Registry");
         TaskRadio.Content = Loc.T("TXT_AUTO_RUN_METHOD_TASK_SCHEDULE", "Task Scheduler (needs administrator rights)");
         AutoRunToggle.Header = (string)RowAutoRun.Header;

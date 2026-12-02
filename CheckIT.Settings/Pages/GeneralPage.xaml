@@ -186,10 +186,10 @@
                     <tk:SettingsCard x:Name="RowCpuMethod" Header="CPU usage source">
                         <tk:SettingsCard.Description>
                             <StackPanel Spacing="10">
-                                <TextBlock x:Name="CpuMethodDesc" Text="Try the performance counter if the CPU usage looks wrong" />
+                                <TextBlock x:Name="CpuMethodDesc" Text="The performance counter reads like Task Manager. Processor time is the older method and reads a few points lower when the CPU boosts." />
                                 <StackPanel Orientation="Horizontal" Spacing="24">
                                     <RadioButton x:Name="CpuTimeRadio" GroupName="cpum" Content="Processor time" MinWidth="0" Checked="OnChanged" />
-                                    <RadioButton x:Name="PdhRadio" GroupName="cpum" Content="Performance counter" MinWidth="0" Checked="OnChanged" />
+                                    <RadioButton x:Name="PdhRadio" GroupName="cpum" Content="Performance counter (matches Task Manager)" MinWidth="0" Checked="OnChanged" />
                                 </StackPanel>
                             </StackPanel>
                         </tk:SettingsCard.Description>

@@ -406,7 +406,30 @@ namespace
             if (m_opts.topmost)
                 ::SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
             if (m_opts.topmost || owner == nullptr)
+            {
                 ::SetForegroundWindow(m_hwnd);
+                // A process started from the background (a second launch of CheckIT, an autorun) may not take the
+                // foreground, and the box then opened behind every window with only a taskbar flash. Borrow the
+                // foreground thread's input state; if Windows still refuses, at least put the box on top of the others.
+                HWND fg = ::GetForegroundWindow();
+                if (fg != m_hwnd)
+                {
+                    const DWORD fg_thread = (fg != nullptr ? ::GetWindowThreadProcessId(fg, nullptr) : 0);
+                    const DWORD this_thread = ::GetCurrentThreadId();
+                    const bool attached = (fg_thread != 0 && fg_thread != this_thread && ::AttachThreadInput(this_thread, fg_thread, TRUE));
+                    ::BringWindowToTop(m_hwnd);
+                    ::SetForegroundWindow(m_hwnd);
+                    if (attached)
+                        ::AttachThreadInput(this_thread, fg_thread, FALSE);
+                    if (!m_opts.topmost && ::GetForegroundWindow() != m_hwnd)
+                    {
+                        ::SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                        ::SetWindowPos(m_hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+                        FLASHWINFO flash{ sizeof(FLASHWINFO), m_hwnd, FLASHW_ALL | FLASHW_TIMERNOFG, 3, 0 };
+                        ::FlashWindowEx(&flash);
+                    }
+                }
+            }
 
             if (m_default_btn_hwnd != nullptr && ::IsWindow(m_default_btn_hwnd))
                 ::SetFocus(m_default_btn_hwnd);

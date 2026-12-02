@@ -55,6 +55,8 @@ public:
     // The start/stop toggle (menu). Applies at once; theApp.SaveConfig() keeps it.
     bool IsEnabled() const;
     void SetEnabled(bool enabled);
+    // Logging with the "fans" column: the fan speeds need the sensor snapshot (CDetailData::IsSensorSnapshotWanted)
+    bool WantsSensorSnapshot() const;
 
     std::wstring GetFolder() const;         // the resolved folder, with a trailing backslash
     std::wstring GetCurrentFile() const;    // the file being written today (empty before the first write)

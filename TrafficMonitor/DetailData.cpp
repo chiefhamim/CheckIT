@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "DetailData.h"
 #include "OpenHardwareMonitor/OpenHardwareMonitorApi.h"
+#include "ReadingsLog.h"
 
 // CheckitRings.cpp: the ring model wants the sensor snapshot (its settings page lists the sensor catalog)
 bool CheckitRingsSnapshotWanted();
@@ -2806,7 +2807,7 @@ bool CDetailData::IsSensorSnapshotWanted() const
 #else
     return m_impl->IsOpen(DetailDevice::CPU) || m_impl->IsOpen(DetailDevice::GPU) || m_impl->IsOpen(DetailDevice::RAM) || m_impl->IsOpen(DetailDevice::BOARD)
         || m_impl->IsOpen(DetailDevice::FAN) || m_impl->IsOpen(DetailDevice::SENSOR) || CheckitRingsSnapshotWanted()
-        || CheckitHoverCardSensorsWanted();
+        || CheckitHoverCardSensorsWanted() || CReadingsLogger::Instance().WantsSensorSnapshot();
 #endif
 }
 

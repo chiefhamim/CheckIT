@@ -2391,6 +2391,16 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
         //只有主窗口和任务栏窗口至少有一个显示时才执行下面的处理
         if (!theApp.m_cfg_data.m_hide_main_window || theApp.m_cfg_data.m_show_task_bar_wnd)
         {
+            //Watchdog: the taskbar window should show but does not exist (its creation failed, or it was destroyed
+            //without telling us). Seen once right after a previous instance exited; it never came back by itself.
+            if (theApp.m_cfg_data.m_show_task_bar_wnd && !IsTaskbarWndValid() && m_timer_cnt % 10 == 5
+                && m_taskbar_wnd_recover_cnt < 30)
+            {
+                m_taskbar_wnd_recover_cnt++;
+                CCommon::WriteLog((L"Taskbar window missing, creating it again (" + std::to_wstring(m_taskbar_wnd_recover_cnt) + L")").c_str(), theApp.m_log_path.c_str());
+                CloseTaskBarWnd();
+                OpenTaskBarWnd();
+            }
             //每隔10秒钟检测一次是否可以嵌入任务栏
             if (!theApp.m_win_version.IsWine() && IsTaskbarWndValid() && m_timer_cnt % 10 == 1)
             {

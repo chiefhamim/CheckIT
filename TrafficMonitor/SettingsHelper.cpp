@@ -28,6 +28,9 @@ void CSettingsHelper::LoadFontData(const wchar_t* AppName, FontInfo& font, const
 {
     font.name = GetString(AppName, L"font_name", default_font.name).c_str();
     font.size = GetInt(AppName, L"font_size", default_font.size);
+    //A hand-edited 0 or negative size made the taskbar readings vanish: keep the range the Settings app allows (5-72)
+    if (font.size < 5 || font.size > 72)
+        font.size = (default_font.size >= 5 && default_font.size <= 72) ? default_font.size : 9;
     bool style[4];
     GetBoolArray(AppName, L"font_style", style, 4);
     font.bold = style[0];
