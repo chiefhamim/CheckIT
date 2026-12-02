@@ -115,6 +115,26 @@ void CWin11TaskbarDlg::AdjustTaskbarWndPos(bool force_adjust)
     //设置窗口大小
     m_rect.right = m_rect.left + m_window_width;
     m_rect.bottom = m_rect.top + m_window_height;
+
+    //Taskbar on the left or right edge (Windows 11 26H2 and later): the items are stacked (the classic vertical layout,
+    //CalculateWindowSize) and the window sits centred above the notification area at the bottom (issue #1)
+    if (!m_taskbar_on_top_or_bottom)
+    {
+        if (force_adjust || m_rcNotify.Height() != m_last_notify_width || m_rcNotify.top != m_last_start_pos)
+        {
+            m_last_notify_width = m_rcNotify.Height();
+            m_last_start_pos = m_rcNotify.top;
+            const int taskbar_height = m_rcTaskbar.Height();
+            int notify_y = m_rcNotify.top - m_rcTaskbar.top;
+            //No notification area found (secondary display), or not below the buttons: keep the clock's room free
+            if (m_rcNotify.IsRectEmpty() || notify_y <= 0 || notify_y >= taskbar_height)
+                notify_y = taskbar_height - DPI(theApp.m_taskbar_data.taskbar_right_space_win11);
+            m_rect.MoveToX((std::max)(0, (m_rcTaskbar.Width() - m_rect.Width()) / 2) + DPI(theApp.m_taskbar_data.window_offset_left));
+            m_rect.MoveToY((std::max)(0, notify_y - m_rect.Height() - DPI(2)) + DPI(theApp.m_taskbar_data.window_offset_top));
+            MoveWindow(m_rect);
+        }
+        return;
+    }
     if (force_adjust || m_rcNotify.Width() != m_last_notify_width || m_rcStart.left != m_last_start_pos)   //如果最小化窗口的宽度改变了，重新设置任务栏窗口的位置
     {
         m_last_notify_width = m_rcNotify.Width();
@@ -195,7 +215,7 @@ int CWin11TaskbarDlg::GetAvailableWidth()
     //The room between the taskbar buttons and the notification area (or, for the window left of centred buttons, between
     //the left edge and the Start button). Centred buttons span the Start button to its mirror position; a left-aligned
     //taskbar's buttons end at the right edge UI Automation measured (RequestButtonsMeasure). -1: not known.
-    if (m_rcTaskbar.Width() <= 0)
+    if (m_rcTaskbar.Width() <= 0 || !m_taskbar_on_top_or_bottom)
         return -1;
     const int taskbar_width = m_rcTaskbar.Width();
     const int margin = DPI(4);
@@ -257,5 +277,10 @@ HWND CWin11TaskbarDlg::GetParentHwnd()
 
 void CWin11TaskbarDlg::CheckTaskbarOnTopOrBottom()
 {
-    m_taskbar_on_top_or_bottom = true;
+    //Windows 11 26H2 can put the taskbar on the left or right edge again: a taller-than-wide taskbar is vertical (#1)
+    CRect rect;
+    if (m_hTaskbar != NULL && ::GetWindowRect(m_hTaskbar, rect) && !rect.IsRectEmpty())
+        m_taskbar_on_top_or_bottom = (rect.Width() >= rect.Height());
+    else
+        m_taskbar_on_top_or_bottom = true;
 }
