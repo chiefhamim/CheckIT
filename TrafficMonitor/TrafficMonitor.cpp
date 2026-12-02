@@ -348,6 +348,9 @@ void CTrafficMonitorApp::LoadConfig()
         m_taskbar_data.disable_d2d = true;
     m_taskbar_data.enable_colorful_emoji = ini.GetBool(L"task_bar", L"enable_colorful_emoji", true);
     m_taskbar_data.follow_high_contrast = ini.GetBool(L"task_bar", L"follow_high_contrast", true);
+    //A modern style picked in the settings app (or kept from 1.0.0) must not be blocked by GDI / opaque-background
+    //settings carried over from TrafficMonitor (saved with the next SaveConfig)
+    m_taskbar_data.UnblockModernStyle(CTaskBarDlgDrawCommonSupport::CheckSupport());
 
     //其他设置
     //m_cfg_data.m_show_internet_ip = ini.GetBool(L"connection_details", L"show_internet_ip", false);

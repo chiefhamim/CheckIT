@@ -198,6 +198,29 @@ bool TaskBarSettingData::IsTaskbarTransparent() const
         return transparent_color == 0;
 }
 
+bool TaskBarSettingData::UnblockModernStyle(bool d2d_supported)
+{
+    if (taskbar_style == TASKBAR_STYLE_CLASSIC || !d2d_supported || update_layered_window_error_code != 0)
+        return false;
+    bool changed = false;
+    if (disable_d2d)
+    {
+        disable_d2d = false;
+        changed = true;
+    }
+    if (auto_set_background_color)
+    {
+        auto_set_background_color = false;
+        changed = true;
+    }
+    if (!IsTaskbarTransparent())
+    {
+        SetTaskabrTransparent(true);
+        changed = true;
+    }
+    return changed;
+}
+
 void TaskBarSettingData::SetTaskabrTransparent(bool transparent)
 {
     if (transparent)

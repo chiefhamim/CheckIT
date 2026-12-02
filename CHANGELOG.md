@@ -1,5 +1,13 @@
 # Changelog
 
+## CheckIT 1.0.1 (unreleased)
+
+### Fixes
+
+- Settings taken over from TrafficMonitor no longer keep the new taskbar styles from showing. A config with GDI
+  drawing, "Match the taskbar color" or an opaque background drew Classic whatever style was chosen, and the styles
+  were greyed out in the taskbar menu. Choosing any style other than Classic now switches those settings off.
+
 ## CheckIT 1.0.0 (30 November 2026)
 
 First public release. CheckIT is based on TrafficMonitor 1.8.6 by zhongyang219 (upstream source as of September

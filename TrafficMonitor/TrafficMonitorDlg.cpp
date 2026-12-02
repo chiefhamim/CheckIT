@@ -3673,8 +3673,16 @@ void CTrafficMonitorDlg::OnTaskbarStyle(UINT id)
     if (style < TASKBAR_STYLE_CLASSIC || style >= TASKBAR_STYLE_COUNT || style == theApp.m_taskbar_data.taskbar_style)
         return;
     theApp.m_taskbar_data.taskbar_style = style;
+    //GDI / opaque background / "match the taskbar colour" (often carried over from TrafficMonitor) would keep showing
+    //Classic: switch them off, which needs a new taskbar window
+    const bool renderer_changed = theApp.m_taskbar_data.UnblockModernStyle(CTaskBarDlgDrawCommonSupport::CheckSupport());
     theApp.SaveConfig();
-    if (IsTaskbarWndValid())
+    if (renderer_changed && IsTaskbarWndValid())
+    {
+        CloseTaskBarWnd();
+        OpenTaskBarWnd();
+    }
+    else if (IsTaskbarWndValid())
     {
         m_tBarDlg->ApplySettings();
         m_tBarDlg->WidthChanged();
