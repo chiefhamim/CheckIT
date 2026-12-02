@@ -2,6 +2,12 @@
 
 ## CheckIT 1.0.3 (2 December 2026)
 
+### New
+
+- **Portable version** (issue #37): `CheckIT-1.0.3-portable-x64.zip`. Unzip it anywhere, run `CheckIT.exe`, and the
+  settings, history and logs stay in that folder. Nothing is installed; the Visual C++ runtime comes inside. The
+  PawnIO driver (mainboard fans and temperatures) still needs the Setup.
+
 ### Fixes
 
 - The taskbar widget now appears when the Windows 11 taskbar is on the left or right edge of the screen (issue #1).
