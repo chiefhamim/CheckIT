@@ -69,6 +69,8 @@ public:
     int GetBuiltGroupCount() const { return static_cast<int>(m_built_net.size()); }
     bool IsBuiltNetGroup(int index) const { return index >= 0 && index < static_cast<int>(m_built_net.size()) && m_built_net[index] != 0; }
     int GetDroppedGroups() const { return m_dropped_groups; }
+    // The "+N" chip, in window pixels (empty: none)
+    CRect GetMoreChipRect() const { return m_more_w > 0.f ? CRect(static_cast<int>(m_more_x), 0, static_cast<int>(std::ceil(m_more_x + m_more_w)), m_settings.window_height) : CRect(); }
     bool IsLight() const { return m_settings.light; }
     static const wchar_t* GetStyleName(int style);      // "Tiles", "Rings", "Capsule", "Bars"... (for the log)
 
@@ -255,7 +257,8 @@ private:
     COLORREF GetUnitColor() const;
     COLORREF GetLabelColor(const Group& group) const;
     COLORREF GetBoardColor() const;
-    COLORREF GetTemperatureColor(float temperature) const;     // smooth scale: teal (cool) - green - yellow - orange - red (hot)
+    COLORREF GetTemperatureColor(float temperature) const;
+    COLORREF GetItemTemperatureColor(DisplayItem item, float temperature) const;   // ...red only at / above the user's alert for that device, if one is set     // smooth scale: teal (cool) - green - yellow - orange - red (hot)
     COLORREF GetUsageColor(int usage) const;                   // smooth scale: mint (idle) - yellow - orange - red (busy)
     COLORREF GetRamUsageColor(int usage) const;                // RAM scale: yellow >= 75 %, orange >= 85 %, red >= 95 %
     COLORREF GetHeatRingColor(float temperature) const;        // temperature ring: the board violet while cool, then the temperature scale
@@ -295,6 +298,8 @@ private:
     std::vector<char> m_built_net;          // the groups as built (before drop_groups): 1 for the network group
     int m_dropped_groups{};                 // groups drop_groups left out of the last layout
     float m_capsule_left{}, m_capsule_right{};
+    float m_more_x{}, m_more_w{};           // the "+N" chip of groups drop_groups left out (0 wide: none)
+    std::wstring m_more_text;
 
     // DirectWrite text formats, rebuilt when the font, its size or the window height change
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_formats[ROLE_COUNT];

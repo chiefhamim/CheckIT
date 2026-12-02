@@ -102,6 +102,8 @@ namespace
     constexpr float SPARK_TEXT_GAP = 6.f, SPARK_TEXT_GAP_TIGHT = 3.f;
     constexpr float SPARK_GAP = 8.f, SPARK_GAP_TIGHT = 5.f;
     constexpr float SPARK_STROKE = 1.4f;
+    constexpr float MORE_CHIP_PAD = 4.f;                // the "+N" chip of left-out groups: text padding (DIP)...
+    constexpr BYTE MORE_CHIP_ALPHA = 40;                // ...and its 16 % fill
     constexpr float TEMP_LEVEL_LOW = 30.f, TEMP_LEVEL_HIGH = 90.f;    // a temperature bar / meter: empty at 30 °C, full at 90 °C
     constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 % (fallback when the gradient brush cannot be made)
     constexpr BYTE SPARK_AREA_TOP_ALPHA = 110;          // the area's fade starts at 43 % under the line...
@@ -974,6 +976,16 @@ int CTaskBarModernLayout::Layout(const Settings& settings, const std::vector<Com
         cur += m_sp.capsule_pad;
         m_capsule_right = cur;
     }
+    m_more_x = m_more_w = 0.f;
+    m_more_text.clear();
+    if (m_dropped_groups > 0 && !m_groups.empty())
+    {
+        m_more_text = L"+" + std::to_wstring(m_dropped_groups);
+        const float pad = MORE_CHIP_PAD * m_sp.scale;
+        m_more_x = std::round(cur + m_sp.group_gap / 2.f);
+        m_more_w = std::ceil(MeasureText(ROLE_LABEL_SMALL, m_more_text) + 2.f * pad);
+        cur = m_more_x + m_more_w;
+    }
     return static_cast<int>(std::ceil(cur));
 }
 
@@ -1156,7 +1168,7 @@ void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line&
         //A primary temperature takes the temperature scale colour
         COLORREF color = GetValueColor();
         if (IsTemperatureItem(item) && GetTemperatureValue(item) > 0.f && IsReactive(group))
-            color = GetTemperatureColor(GetTemperatureValue(item));
+            color = GetItemTemperatureColor(item, GetTemperatureValue(item));
         line.runs.push_back({ text, ROLE_VALUE, color, item });
         return;
     }
@@ -1596,7 +1608,7 @@ COLORREF CTaskBarModernLayout::GetSecondaryColor(DisplayItem item) const
 {
     //Temperatures by heat band; other secondary values (frequency) in the neutral grey
     if (IsTemperatureItem(item))
-        return GetTemperatureColor(GetTemperatureValue(item));
+        return GetItemTemperatureColor(item, GetTemperatureValue(item));
     return GetUnitColor();
 }
 
@@ -1766,6 +1778,7 @@ namespace
         { 78.f, RGB(0xFB, 0x92, 0x3C), RGB(0xC2, 0x41, 0x0C) },     //orange
         { 90.f, RGB(0xF8, 0x71, 0x71), RGB(0xB9, 0x1C, 0x1C) },     //red
     };
+    constexpr float TEMPERATURE_ORANGE_AT = 78.f, TEMPERATURE_RED_AT = 90.f;     //the scale's orange and red stops
     const ColorStop USAGE_SCALE[]{
         { 0.f, RGB(0xA7, 0xF3, 0xD0), RGB(0x04, 0x78, 0x57) },      //mint
         { 50.f, RGB(0xFD, 0xE0, 0x47), RGB(0xA1, 0x62, 0x07) },     //yellow
@@ -1785,6 +1798,27 @@ namespace
 COLORREF CTaskBarModernLayout::GetTemperatureColor(float temperature) const
 {
     return TemperatureColor(temperature, m_settings.light);
+}
+
+COLORREF CTaskBarModernLayout::GetItemTemperatureColor(DisplayItem item, float temperature) const
+{
+    //1.0.1 polish P9: with a temperature alert set, red means "the alert is reached": below it the scale stops at
+    //orange, at or above it the number is red. No alert: the plain scale (red from 90 C).
+    const auto& general = theApp.m_general_data;
+    const decltype(general.cpu_temp_tip)* tip = nullptr;
+    switch (item)
+    {
+    case TDI_CPU_TEMP: tip = &general.cpu_temp_tip; break;
+    case TDI_GPU_TEMP: tip = &general.gpu_temp_tip; break;
+    case TDI_HDD_TEMP: tip = &general.hdd_temp_tip; break;
+    case TDI_MAIN_BOARD_TEMP: tip = &general.mainboard_temp_tip; break;
+    default: break;
+    }
+    if (temperature <= 0.f || tip == nullptr || !tip->enable || tip->tip_value <= 0)
+        return GetTemperatureColor(temperature);
+    if (temperature >= static_cast<float>(tip->tip_value))
+        return TemperatureColor(TEMPERATURE_RED_AT, m_settings.light);
+    return TemperatureColor((std::min)(temperature, TEMPERATURE_ORANGE_AT), m_settings.light);
 }
 
 COLORREF CTaskBarModernLayout::TemperatureColor(float temperature, bool light)
@@ -2489,6 +2523,23 @@ void CTaskBarModernLayout::Draw(CTaskBarDlgDrawCommon& drawer, const SparklineDr
                         entry->layout.Get(), drawer.GetSolidBrush(number_color, 255));
                 }
             }
+        }
+    }
+
+    //1.0.1 polish P8 (#29): groups left out for want of room show as a "+N" chip at the end (its tooltip names them)
+    if (m_more_w > 0.f)
+    {
+        const TextEntry* entry = GetText(ROLE_LABEL_SMALL, m_more_text);
+        if (entry != nullptr)
+        {
+            const float chip_h = std::round(m_role_em[ROLE_LABEL_SMALL] * 1.5f);
+            const float top = std::round((height - chip_h) / 2.f);
+            const D2D1_RECT_F chip{ m_more_x, top, m_more_x + m_more_w, top + chip_h };
+            const float radius = chip_h / 2.f;
+            dc->FillRoundedRectangle(D2D1::RoundedRect(chip, radius, radius), drawer.GetSolidBrush(GetUnitColor(), MORE_CHIP_ALPHA));
+            const float baseline = std::round(top + chip_h / 2.f + m_role_em[ROLE_LABEL_SMALL] * m_cap_ratio / 2.f);
+            dc->DrawTextLayout(D2D1::Point2F(m_more_x + (m_more_w - entry->width) / 2.f, baseline - entry->baseline),
+                entry->layout.Get(), drawer.GetSolidBrush(GetValueColor(), 255));
         }
     }
 }
