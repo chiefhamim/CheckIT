@@ -42,8 +42,8 @@ Nothing ships until every gate below is passed and the owner says "release".
 - Mockups in Figma (file blSChDDU1O88QE7W9IjSfd) for the chosen surfaces; owner approves before any code.
 
 ## Status 12-02
-- 1.0.1 beta 1 published as a GitHub pre-release (branch release/1.0.1). Phase 0 fixes, polish P2-P9, VRAM item and
-  Bluetooth batteries are in. Open before the final 1.0.1: Bluetooth on real devices, multi-hour leak run,
+- Owner decision: no beta; released as 1.0.2 (1.0.1 stays an internal build number). Phase 0 fixes, polish P2-P9,
+  VRAM item and Bluetooth batteries are in. Follow-up testing (issue #35): Bluetooth on real devices, multi-hour leak run,
   sleep/resume, multi-monitor, high contrast, clean-PC install/upgrade, Devices flyout tab, "+N" hover list, P1 kept.
 
 ## Gate to release 1.0.1

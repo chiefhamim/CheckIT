@@ -1,6 +1,8 @@
 # Changelog
 
-## CheckIT 1.0.1 beta 1 (2 December 2026, pre-release)
+## CheckIT 1.0.2 (2 December 2026)
+
+1.0.1 was an internal test build and was not released; 1.0.2 is the first update after 1.0.0.
 
 ### New
 
@@ -46,11 +48,11 @@
   drawing, "Match the taskbar color" or an opaque background drew Classic whatever style was chosen, and the styles
   were greyed out in the taskbar menu. Choosing any style other than Classic now switches those settings off.
 
-### Beta notes
+### Known limitations
 
-- Bluetooth batteries were built and checked in the render test, but not yet on a PC with Bluetooth devices. Please
-  report a device Windows shows with a battery that CheckIT does not.
-- Not yet tested for this beta: several hours of uptime, sleep and resume, more than one monitor, high contrast.
+- Bluetooth batteries were checked in the render test but not yet on a PC with Bluetooth devices. Please report a
+  device that Windows shows with a battery and CheckIT does not (issue #32).
+- The CheckIT widget still does not appear on a vertical taskbar (issue #1).
 
 ## CheckIT 1.0.0 (30 November 2026)
 

@@ -11,8 +11,8 @@
 ;   - registers CheckIT's own sign-in task (CheckIT.exe --set-autorun) and removes it on uninstall
 
 #define AppName       "CheckIT"
-#define AppVersion    "1.0.1"
-#define AppLabel      "1.0.1-beta.1"   ; shown and in the file name; AppVersion stays numeric for the version resource
+#define AppVersion    "1.0.2"
+#define AppLabel      AppVersion       ; shown and in the file name (a pre-release adds a suffix, e.g. "1.0.2-beta.1")
 #define AppPublisher  "CheckIT"
 #define AppExe        "CheckIT.exe"
 #define MainWndClass  "CheckIT_prDCPu62EzpB9pxI"
