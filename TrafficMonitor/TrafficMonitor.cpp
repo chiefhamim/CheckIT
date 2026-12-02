@@ -284,6 +284,13 @@ void CTrafficMonitorApp::LoadConfig()
         to_triangles(m_taskbar_data.disp_str.Get(TDI_UP), L"▲");
         to_triangles(m_taskbar_data.disp_str.Get(TDI_DOWN), L"▼");
         to_triangles(m_taskbar_data.disp_str.Get(TDI_TOTAL_SPEED), L"▲▼");
+        //The old English mainboard label "MBD" (TrafficMonitor's default, carried over): every other style says "MB"
+        std::wstring& board = m_taskbar_data.disp_str.Get(TDI_MAIN_BOARD_TEMP);
+        std::wstring board_core{ board };
+        while (!board_core.empty() && (board_core.back() == L' ' || board_core.back() == L':'))
+            board_core.pop_back();
+        if (board_core == L"MBD")
+            board = CommonDisplayItem(TDI_MAIN_BOARD_TEMP).DefaultString(false);
     }
 
     m_taskbar_data.tbar_wnd_on_left = ini.GetBool(_T("task_bar"), _T("task_bar_wnd_on_left"), false);

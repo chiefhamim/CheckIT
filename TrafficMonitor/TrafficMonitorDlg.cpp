@@ -499,6 +499,7 @@ void CTrafficMonitorDlg::IniConnection()
     //  AutoSelect();
     //选择网络连接
     int connection_selected = 0;
+    bool kept_previous = false;
     if (theApp.m_cfg_data.m_auto_select)    //自动选择
     {
         //Until AutoSelect runs, keep the previously selected interface if it still exists
@@ -506,7 +507,10 @@ void CTrafficMonitorDlg::IniConnection()
         for (size_t i{}; i < connections.size(); i++)
         {
             if (last_luid.Value != 0 && connections[i].luid.Value == last_luid.Value)
+            {
                 connection_selected = static_cast<int>(i);
+                kept_previous = true;
+            }
         }
     }
     else        //查找网络名为上次选择的连接
@@ -533,6 +537,10 @@ void CTrafficMonitorDlg::IniConnection()
     {
         if (m_restart_cnt != -1)    //当m_restart_cnt不等于-1时，即不是第一次初始化时，需要延时5秒再重新初始化连接
         {
+            //The previous interface is gone: pick the busiest one now rather than showing the first in the list (often
+            //a VPN tunnel) for 5 s; the delayed pass still runs once new interfaces have counted some traffic
+            if (!kept_previous)
+                AutoSelect();
             KillTimer(DELAY_TIMER);
             SetTimer(DELAY_TIMER, 5000, NULL);
         }

@@ -205,7 +205,8 @@ private:
     void BuildCell(const Group& group, bool sample, Cell& cell) const;
     void AddCellSecondaryRuns(const Group& group, bool sample, Line& line) const;
     float LayoutCell(Group& group, float x);                    // returns the x after the cell
-    float Pick(float normal, float tight) const;                // px for the tighten level (normal, halfway, tight), scaled
+    float Pick(float normal, float tight) const;
+    std::wstring GetMinimalInitial(const Group& group) const;     // Minimal: the device's initial ("C", "G", "M")                // px for the tighten level (normal, halfway, tight), scaled
     // The values the Sparkline graph shows, oldest first (DetailHistory::GAP: no reading). 0: nothing to draw;
     // 1: no history yet, values[0] is the current reading (a flat line); 2: a series
     int GetCellHistory(const Group& group, std::vector<float>& values) const;

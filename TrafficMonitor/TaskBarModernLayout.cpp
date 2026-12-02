@@ -102,8 +102,10 @@ namespace
     constexpr float SPARK_TEXT_GAP = 6.f, SPARK_TEXT_GAP_TIGHT = 3.f;
     constexpr float SPARK_GAP = 8.f, SPARK_GAP_TIGHT = 5.f;
     constexpr float SPARK_STROKE = 1.4f;
-    constexpr BYTE SPARK_BOX_ALPHA = 20;                // 8 %
-    constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 %
+    constexpr float TEMP_LEVEL_LOW = 30.f, TEMP_LEVEL_HIGH = 90.f;    // a temperature bar / meter: empty at 30 °C, full at 90 °C
+    constexpr BYTE SPARK_AREA_ALPHA = 56;               // 22 % (fallback when the gradient brush cannot be made)
+    constexpr BYTE SPARK_AREA_TOP_ALPHA = 110;          // the area's fade starts at 43 % under the line...
+    constexpr BYTE SPARK_BASELINE_ALPHA = 90;           // ...and ends at a 35 % hairline
     constexpr float SPARK_MIN_SCALE = 10.f;             // the graph's top: max(10, peak x 1.3)
     constexpr float SPARK_HEADROOM = 1.3f;
     // Minimal: two lines per device like Classic (the value over the temperature), a small colour dot before them; the
@@ -2587,6 +2589,17 @@ void CTaskBarModernLayout::ClearHistory()
     GetStyleHistory().series.clear();
 }
 
+std::wstring CTaskBarModernLayout::GetMinimalInitial(const Group& group) const
+{
+    const std::wstring label = GetGroupLabel(group);
+    for (wchar_t ch : label)
+    {
+        if (iswalnum(ch))
+            return std::wstring(1, static_cast<wchar_t>(towupper(ch)));
+    }
+    return std::wstring();
+}
+
 float CTaskBarModernLayout::Pick(float normal, float tight) const
 {
     const int level = m_settings.tighten_level;
@@ -2694,9 +2707,9 @@ void CTaskBarModernLayout::BuildCell(const Group& group, bool sample, Cell& cell
         }
         else if (IsTemperatureItem(item))
         {
-            //A temperature: its position on 0-100 °C (like the mainboard ring)
+            //A temperature: its position on 30-90 °C (1.0.1 polish P7: on 0-100 an idle 44 °C board read as a half-full bar)
             const float temperature = GetTemperatureValue(item);
-            cell.level = temperature <= 0.f ? -1.f : ClampLevel(temperature);
+            cell.level = temperature <= 0.f ? -1.f : (std::max)(1.f, ClampLevel((temperature - TEMP_LEVEL_LOW) * 100.f / (TEMP_LEVEL_HIGH - TEMP_LEVEL_LOW)));
         }
         cell.graphic = (group.kind != GroupKind::TODAY);
     }
@@ -2743,7 +2756,10 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
         Cell cell;
         BuildCell(group, true, cell);
         const float dot = MINIMAL_DOT * s;
-        const float text_x = std::round(x + dot + Pick(MINIMAL_DOT_GAP, MINIMAL_DOT_GAP_TIGHT));
+        //1.0.1 polish P3: the device's initial in its colour instead of a colour-only dot (colour-blind users)
+        const std::wstring initial = GetMinimalInitial(group);
+        const float mark_w = initial.empty() ? dot : (std::max)(dot, std::ceil(MeasureText(ROLE_LABEL_SMALL, initial)));
+        const float text_x = std::round(x + mark_w + Pick(MINIMAL_DOT_GAP, MINIMAL_DOT_GAP_TIGHT));
         const float value_w = std::ceil(MeasureLine(cell.value));
         const float secondary_w = std::ceil(MeasureLine(cell.secondary));
         float block_top{}, block_bottom{};
@@ -2768,7 +2784,8 @@ float CTaskBarModernLayout::LayoutCell(Group& group, float x)
         //The dot centred on the block of text
         group.graphic_x = std::round(x);
         group.graphic_y = (block_top + block_bottom) / 2.f - dot / 2.f;
-        group.graphic_w = group.graphic_h = dot;
+        group.graphic_w = mark_w;
+        group.graphic_h = dot;
         group.text_x = text_x;
         group.text_w = (std::max)(value_w, secondary_w);
         for (int k = 0; k < 2; k++)
@@ -3075,7 +3092,12 @@ void CTaskBarModernLayout::DrawSparkline(ID2D1DeviceContext* dc, CTaskBarDlgDraw
     const D2D1_RECT_F box{ group.graphic_x, group.graphic_y, group.graphic_x + group.graphic_w, group.graphic_y + group.graphic_h };
     const float radius = SPARK_BOX_RADIUS * s;
     const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(box, radius, radius);
-    dc->FillRoundedRectangle(rounded, drawer.GetSolidBrush(color, SPARK_BOX_ALPHA));
+    //No box (1.0.1 polish P6: solid boxes looked heavy next to the Windows icons): a baseline hairline, the line,
+    //and an area that fades out towards the baseline
+    {
+        const float hair = (std::max)(1.f, std::round(s));
+        dc->FillRectangle(D2D1::RectF(box.left, box.bottom - hair, box.right, box.bottom), drawer.GetSolidBrush(color, SPARK_BASELINE_ALPHA));
+    }
 
     std::vector<float> values;
     const int kind = GetCellHistory(group, values);
@@ -3157,7 +3179,17 @@ void CTaskBarModernLayout::DrawSparkline(ID2D1DeviceContext* dc, CTaskBarDlgDraw
     if (FAILED(m_p_factory->CreateRoundedRectangleGeometry(rounded, &p_clip)))
         return;
     dc->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), p_clip.Get(), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE), nullptr);
-    dc->FillGeometry(p_area.Get(), drawer.GetSolidBrush(color, SPARK_AREA_ALPHA));
+    {
+        const D2D1_COLOR_F c{ GetRValue(color) / 255.f, GetGValue(color) / 255.f, GetBValue(color) / 255.f, 1.f };
+        D2D1_GRADIENT_STOP stops[2]{ { 0.f, { c.r, c.g, c.b, SPARK_AREA_TOP_ALPHA / 255.f } }, { 1.f, { c.r, c.g, c.b, 0.f } } };
+        ComPtr<ID2D1GradientStopCollection> p_stops{};
+        ComPtr<ID2D1LinearGradientBrush> p_fade{};
+        if (SUCCEEDED(dc->CreateGradientStopCollection(stops, 2, &p_stops))
+            && SUCCEEDED(dc->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(D2D1::Point2F(0.f, plot_top), D2D1::Point2F(0.f, box.bottom)), p_stops.Get(), &p_fade)))
+            dc->FillGeometry(p_area.Get(), p_fade.Get());
+        else
+            dc->FillGeometry(p_area.Get(), drawer.GetSolidBrush(color, SPARK_AREA_ALPHA));
+    }
     dc->DrawGeometry(p_line.Get(), drawer.GetSolidBrush(color, 255), stroke, m_p_round_stroke.Get());
     dc->PopLayer();
 }
@@ -3219,8 +3251,20 @@ void CTaskBarModernLayout::DrawCell(ID2D1DeviceContext* dc, CTaskBarDlgDrawCommo
     {
     case TASKBAR_STYLE_MINIMAL:
     {
-        const float r = group.graphic_w / 2.f;
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(group.graphic_x + r, group.graphic_y + r), r, r), drawer.GetSolidBrush(accent, 255));
+        const std::wstring initial = GetMinimalInitial(group);
+        if (!initial.empty())
+        {
+            Line mark;
+            mark.runs.push_back({ initial, ROLE_LABEL_SMALL, accent });
+            const float cy = group.graphic_y + group.graphic_h / 2.f;
+            const float width = MeasureLine(mark);
+            DrawLineAt(dc, drawer, group, mark, group.graphic_x + (group.graphic_w - width) / 2.f, width, std::round(cy + GetLineCap(mark) / 2.f));
+        }
+        else
+        {
+            const float r = group.graphic_h / 2.f;
+            dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(group.graphic_x + group.graphic_w / 2.f, group.graphic_y + r), r, r), drawer.GetSolidBrush(accent, 255));
+        }
         DrawLineAt(dc, drawer, group, cell.value, group.text_x, group.text_w, group.cell_baseline[0]);
         if (!cell.secondary.runs.empty() && group.line_count >= 2)
             DrawLineAt(dc, drawer, group, cell.secondary, group.text_x, group.text_w, group.cell_baseline[1]);
