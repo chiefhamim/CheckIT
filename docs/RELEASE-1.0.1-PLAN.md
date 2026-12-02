@@ -7,9 +7,9 @@ Nothing ships until every gate below is passed and the owner says "release".
       TaskBarSettingData::UnblockModernStyle runs in LoadConfig (start-up + settings-app reload) and when a style is
       picked from the menu (taskbar window reopened). Menu no longer greys the styles unless Direct2D can't work.
       Verified 12-02 with a fake migrated config: 1.0.0 drew Classic, new build draws Rings and saves the fixed keys.
-- [ ] Settings app: Taskbar page should show the switch (GDI radio greyed / note) when a modern style is chosen.
-- [ ] Fans: headline says "1 of 3 spinning"; 0-RPM headers get an explanation ("no speed signal: hub, splitter or unplugged").
-- [ ] Fan ring offered on first run when fans are found (it's opt-in today, so users never see the Fans tab).
+- [x] Settings app: Taskbar page should show the switch (GDI radio greyed / note) when a modern style is chosen.
+- [x] Fans: headline says "1 of 3 spinning"; 0-RPM headers get an explanation ("no speed signal: hub, splitter or unplugged").
+- [x] (as a right-click > Taskbar mode > Fans switch) Fan ring offered on first run when fans are found (it's opt-in today, so users never see the Fans tab).
 - [ ] Known open: MB temperature shown twice in Tiles/Capsule/Bars/Minimal; Classic units not tertiary.
 
 ## Phase 1: automated test harness (tests/smoke)
@@ -40,6 +40,11 @@ Nothing ships until every gate below is passed and the owner says "release".
 
 ## Phase 5: bento UI (design first)
 - Mockups in Figma (file blSChDDU1O88QE7W9IjSfd) for the chosen surfaces; owner approves before any code.
+
+## Status 12-02
+- 1.0.1 beta 1 published as a GitHub pre-release (branch release/1.0.1). Phase 0 fixes, polish P2-P9, VRAM item and
+  Bluetooth batteries are in. Open before the final 1.0.1: Bluetooth on real devices, multi-hour leak run,
+  sleep/resume, multi-monitor, high contrast, clean-PC install/upgrade, Devices flyout tab, "+N" hover list, P1 kept.
 
 ## Gate to release 1.0.1
 - All Phase 0 items done, Phase 1-2 suites green, accuracy table within tolerance, owner click-through done,

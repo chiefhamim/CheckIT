@@ -36,7 +36,7 @@ The bento request covers these (plan Phase 5). Findings to feed into that design
 ## Status
 - A: all approved. Done (local commits): P2 (already right-aligned), P3 (initial instead of dot), P4 (MBD -> MB),
   P5 (already shrinks to fit; checked at 120 DPI), P6 (no box, fade + hairline), P7 (30-90 C scale), P8 ("+N" chip),
-  P9 (red only at the user's alert). P1 open: the board has no usage reading, and a fan RPM on row 2 would need the
-  sensor snapshot every second (CPU cost); owner to choose.
+  P9 (red only at the user's alert). P1 kept as is (decided 12-02): the board has no usage reading, so temperature +
+  "MB" label is the honest pattern; a fan RPM on row 2 would need the sensor snapshot every second (CPU cost).
 - B: owner picked N1 + N2. Mockups on Figma page "Taskbar styles v1.3 — new styles" (board 121:70):
   N1 Cluster 165 px (50 % of Rings), N2 Dual 225 px (68 %), dark + light, typical + max. Awaiting owner review; N3 dropped.
