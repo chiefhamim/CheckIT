@@ -1017,6 +1017,9 @@ void CTaskBarDlg::CalculateWindowSize()
             m_window_height += item_height;
             m_window_height += DPI(theApp.m_taskbar_data.item_space);
         }
+        //Never wider than the vertical taskbar itself (the items are already cut to it)
+        if (m_rcTaskbar.Width() > DPI(2))
+            m_window_width = min(m_window_width, static_cast<int>(m_rcTaskbar.Width()) - DPI(2));
     }
 
     // Taskbar styles: group the items by device (replaces the layout above when the style can be used)

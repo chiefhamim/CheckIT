@@ -1,5 +1,13 @@
 # Changelog
 
+## CheckIT 1.0.3 (2 December 2026)
+
+### Fixes
+
+- The taskbar widget now appears when the Windows 11 taskbar is on the left or right edge of the screen (issue #1).
+  The readings are stacked in the Classic layout, centred in the taskbar just above the clock. The styles that need
+  a horizontal taskbar (Rings, Tiles and the others) switch back on when the taskbar returns to the bottom or top.
+
 ## CheckIT 1.0.2 (2 December 2026)
 
 1.0.1 was an internal test build and was not released; 1.0.2 is the first update after 1.0.0.
@@ -52,7 +60,6 @@
 
 - Bluetooth batteries were checked in the render test but not yet on a PC with Bluetooth devices. Please report a
   device that Windows shows with a battery and CheckIT does not (issue #32).
-- The CheckIT widget still does not appear on a vertical taskbar (issue #1).
 
 ## CheckIT 1.0.0 (30 November 2026)
 
