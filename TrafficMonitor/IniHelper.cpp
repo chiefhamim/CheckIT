@@ -49,6 +49,14 @@ CIniHelper::CIniHelper(const wstring& file_path, bool force_utf8)
             is_utf8 = true;
             bytes.erase(0, 3);
         }
+        //No BOM (Windows 11 Notepad saves UTF-8 without one): text that decodes as strict UTF-8 is UTF-8. ANSI text
+        //with accented letters almost never does; read as ANSI, every non-ASCII label ("▲") turned into "â–²".
+        else if (!is_utf8 && !bytes.empty())
+        {
+            const bool has_high = std::any_of(bytes.begin(), bytes.end(), [](char ch) { return (static_cast<unsigned char>(ch) & 0x80) != 0; });
+            if (has_high && ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0) > 0)
+                is_utf8 = true;
+        }
         //转换成Unicode
         m_ini_str = CCommon::StrToUnicode(bytes.c_str(), is_utf8);
     }

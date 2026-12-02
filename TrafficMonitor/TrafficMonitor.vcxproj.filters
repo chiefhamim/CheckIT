@@ -622,6 +622,9 @@
     <ClInclude Include="PdhHardwareQuery\GpuUsage.h">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClInclude>
+    <ClInclude Include="PdhHardwareQuery\VramUsage.h">
+      <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
+    </ClInclude>
     <ClInclude Include="PdhHardwareQuery\PdhQuery.h">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClInclude>
@@ -979,6 +982,9 @@
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClCompile>
     <ClCompile Include="PdhHardwareQuery\GpuUsage.cpp">
+      <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
+    </ClCompile>
+    <ClCompile Include="PdhHardwareQuery\VramUsage.cpp">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClCompile>
     <ClCompile Include="PdhHardwareQuery\PdhQuery.cpp">

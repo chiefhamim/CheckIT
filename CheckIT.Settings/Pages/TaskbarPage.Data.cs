@@ -15,7 +15,7 @@ namespace CheckIT.Settings.Pages;
 /// </summary>
 internal static class TaskbarData
 {
-    public const int BuiltInCount = 13;     // DisplayItem TDI_UP .. TDI_TODAY_TRAFFIC (enum order = index in the item order)
+    public const int BuiltInCount = 14;     // DisplayItem TDI_UP .. TDI_GPU_VRAM (enum order = index in the item order)
     public const int PresetCount = 6;       // TASKBAR_DEFAULT_STYLE_NUM
     public const int VividDarkPreset = 4, VividLightPreset = 5, DefaultLightPreset = 3;
     public const int White = 0x00FFFFFF;
@@ -23,18 +23,19 @@ internal static class TaskbarData
     public const int TransparentColor2 = 38 | (67 << 8) | (55 << 16);   // TASKBAR_TRANSPARENT_COLOR2
 
     private const int TDI_UP = 0, TDI_DOWN = 1, TDI_CPU = 2, TDI_MEMORY = 3, TDI_GPU_USAGE = 4, TDI_CPU_TEMP = 5, TDI_GPU_TEMP = 6,
-        TDI_HDD_TEMP = 7, TDI_MAIN_BOARD_TEMP = 8, TDI_HDD_USAGE = 9, TDI_TOTAL_SPEED = 10, TDI_CPU_FREQ = 11, TDI_TODAY_TRAFFIC = 12;
+        TDI_HDD_TEMP = 7, TDI_MAIN_BOARD_TEMP = 8, TDI_HDD_USAGE = 9, TDI_TOTAL_SPEED = 10, TDI_CPU_FREQ = 11, TDI_TODAY_TRAFFIC = 12, TDI_GPU_VRAM = 13;
 
-    /// <summary>A display item: built-in (Index &lt; 13) or a plugin item.</summary>
+    /// <summary>A display item: built-in (Index &lt; 14) or a plugin item.</summary>
     public sealed record Item(int Index, string Name, string LabelKey, string DefaultLabel, bool IsPlugin);
 
     private static readonly string[] IniKeys =
     {
         "up_string", "down_string", "cpu_string", "memory_string", "gpu_string", "cpu_temp_string", "gpu_temp_string",
         "hdd_temp_string", "main_board_temp_string", "hdd_string", "total_speed_string", "cpu_freq_string", "today_traffic_string",
+        "gpu_vram_string",
     };
 
-    /// <summary>All display items: the 13 built-in ones, then the plugin items from settings_context.ini [plugin_items].</summary>
+    /// <summary>All display items: the 14 built-in ones, then the plugin items from settings_context.ini [plugin_items].</summary>
     public static List<Item> AllItems()
     {
         var list = new List<Item>
@@ -52,6 +53,7 @@ internal static class TaskbarData
             new(TDI_TOTAL_SPEED, Loc.T("IDS_TOTAL_NET_SPEED", "Total speed (up + down)"), IniKeys[10], "↑↓ ", false),
             new(TDI_CPU_FREQ, Loc.T("IDS_CPU_FREQ", "CPU clock"), IniKeys[11], Loc.T("IDS_CPU_FREQ", "CPU clock") + " ", false),
             new(TDI_TODAY_TRAFFIC, Loc.T("IDS_TRAFFIC_USED_TODAY", "Today's traffic"), IniKeys[12], Loc.T("IDS_TRAFFIC_USED_TODAY", "Today's traffic") + " ", false),
+            new(TDI_GPU_VRAM, Loc.T("IDS_GPU_VRAM", "Video memory"), IniKeys[13], "VRAM ", false),
         };
         // [plugin_items] itemN = "item id|item name|label text", in the plugin item order of the running CheckIT
         foreach (var line in ReadContextList("plugin_items"))
@@ -64,6 +66,30 @@ internal static class TaskbarData
             list.Add(new(list.Count, name, parts[0], label + " ", true));
         }
         return list;
+    }
+
+    /// <summary>
+    /// [task_bar] item_order as CheckIT reads it (CTrafficMonitorApp::LoadConfig): a list written before 1.0.1
+    /// (item_order_version &lt; 2) has no video memory item, so its plugin indices move up by one and video memory goes
+    /// after GPU usage. Whoever writes item_order back also writes item_order_version = 2.
+    /// </summary>
+    public static string ReadItemOrder(IniFile ini)
+    {
+        var order = GetString(ini, "task_bar", "item_order", "");
+        if (ini.GetInt("task_bar", "item_order_version", 1) >= 2 || order.Length == 0)
+            return order;
+        var result = new List<string>();
+        foreach (var part in order.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!int.TryParse(part.Trim(), out int index))
+                continue;
+            if (index >= TDI_GPU_VRAM)
+                index++;
+            result.Add(index.ToString());
+            if (index == TDI_GPU_USAGE)
+                result.Add(TDI_GPU_VRAM.ToString());
+        }
+        return string.Join(",", result);
     }
 
     /// <summary>Whether CheckIT shows the item (temperature items need their hardware monitoring, as IsItemDisplayed).</summary>

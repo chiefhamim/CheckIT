@@ -178,7 +178,7 @@ COLORREF CTaskbarDefaultStyle::GetVividMetricColor(const CommonDisplayItem& item
     case TDI_DOWN: case TDI_TOTAL_SPEED: case TDI_TODAY_TRAFFIC: return download;
     case TDI_CPU: case TDI_CPU_FREQ: return cpu;
     case TDI_MEMORY: return memory;
-    case TDI_GPU_USAGE: return gpu;
+    case TDI_GPU_USAGE: case TDI_GPU_VRAM: return gpu;
     case TDI_HDD_USAGE: return disk;
     case TDI_CPU_TEMP: case TDI_GPU_TEMP: case TDI_HDD_TEMP: case TDI_MAIN_BOARD_TEMP: return temperature;
     default: return cpu;

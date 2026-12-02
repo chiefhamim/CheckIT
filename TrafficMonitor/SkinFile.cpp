@@ -1077,6 +1077,9 @@ string CSkinFile::GetDisplayItemXmlNodeName(DisplayItem display_item)
     case TDI_CPU_FREQ:
         return "cpu_freq";
         break;
+    case TDI_GPU_VRAM:
+        return "gpu_vram";
+        break;
     default:
         return string();
         break;
@@ -1156,6 +1159,7 @@ namespace
             case TDI_MEMORY: usage = theApp.m_memory_usage; break;
             case TDI_GPU_USAGE: usage = theApp.m_gpu_usage; break;
             case TDI_HDD_USAGE: usage = theApp.m_hdd_usage; break;
+            case TDI_GPU_VRAM: usage = theApp.m_gpu_vram_usage; break;
             default: break;
             }
         }

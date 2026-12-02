@@ -1943,6 +1943,24 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
             theApp.m_gpu_usage = -1;
     }
 
+    //Video memory (PDH, every vendor, also in the lite build)
+    //(one counter per adapter: cheap enough to read every tick)
+    {
+        unsigned long long used{}, total{};
+        int percent{};
+        if (m_vram_usage_helper.GetVramUsage(used, total, percent))
+        {
+            theApp.m_gpu_vram_used = used;
+            theApp.m_gpu_vram_total = total;
+            theApp.m_gpu_vram_usage = percent;
+        }
+        else
+        {
+            theApp.m_gpu_vram_usage = -1;
+        }
+        CDetailData::Instance().SetPdhVram(theApp.m_gpu_vram_used, theApp.m_gpu_vram_total, theApp.m_gpu_vram_usage);
+    }
+
     //获取硬盘利用率
     if (lite_version /*|| is_arm64ec*/ || !theApp.m_general_data.IsHardwareEnable(HI_HDD))
     {

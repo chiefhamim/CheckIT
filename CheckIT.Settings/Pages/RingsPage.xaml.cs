@@ -208,7 +208,7 @@ public sealed partial class RingsPage : Page, ISettingsPage
         _loading++;
         _displayItems = _displayItemsSaved = ini.GetInt("task_bar", "tbar_display_item", RingsConfig.DefaultDisplayItems);
         _autoAddedItems.Clear();
-        _itemOrder = ini.Get("task_bar", "item_order", "");
+        _itemOrder = TaskbarData.ReadItemOrder(ini);
         _todayLabel = RingsConfig.GetString(ini, "task_bar", "today_traffic_string", Loc.T("IDS_TRAFFIC_USED_TODAY", "Today's traffic") + " ");
         _netFullScale = _netFullScaleSaved = ulong.TryParse(RingsConfig.GetString(ini, "task_bar", "net_ring_full_scale", "0"), out var net) ? net : 0;
         var unit = RingsConfig.GetString(ini, "general", "temperature_unit", "C");

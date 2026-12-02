@@ -336,7 +336,32 @@ void CTrafficMonitorApp::LoadConfig()
 
     m_taskbar_data.item_order.Init();
     // First run: CPU, GPU, RAM, mainboard, then network (the modern groups follow this order)
-    m_taskbar_data.item_order.FromString(ini.GetString(L"task_bar", L"item_order", first_run_config ? L"11,2,5,4,6,3,8,0,1,7,9,10,12" : L""));
+    {
+        std::wstring order = ini.GetString(L"task_bar", L"item_order", first_run_config ? L"11,2,5,4,6,3,8,0,1,7,9,10,12" : L"");
+        //item_order indexes the built-in items, then the plugin items. 1.0.1 added the video memory item as the last
+        //built-in one: in an older list every plugin index moves up by one, and video memory goes after GPU usage.
+        if (ini.GetInt(L"task_bar", L"item_order_version", 1) < 2 && !order.empty())
+        {
+            const int vram_index = static_cast<int>(AllDisplayItems.size()) - 1;
+            const int gpu_index = static_cast<int>(std::distance(AllDisplayItems.begin(), AllDisplayItems.find(TDI_GPU_USAGE)));
+            std::vector<std::wstring> parts;
+            CCommon::StringSplit(order, L',', parts);
+            std::wstring migrated;
+            for (const auto& part : parts)
+            {
+                int index = _wtoi(part.c_str());
+                if (index >= vram_index)
+                    index++;
+                migrated += std::to_wstring(index) + L",";
+                if (index == gpu_index)
+                    migrated += std::to_wstring(vram_index) + L",";
+            }
+            if (!migrated.empty())
+                migrated.pop_back();
+            order = migrated;
+        }
+        m_taskbar_data.item_order.FromString(order);
+    }
     m_taskbar_data.plugin_display_item.FromString(ini.GetString(L"task_bar", L"plugin_display_item", L""));
     m_taskbar_data.auto_save_taskbar_color_settings_to_preset = ini.GetBool(L"task_bar", L"auto_save_taskbar_color_settings_to_preset", true);
 
@@ -518,6 +543,7 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteBool(L"task_bar", L"auto_set_background_color", m_taskbar_data.auto_set_background_color);
 
     ini.WriteString(L"task_bar", L"item_order", m_taskbar_data.item_order.ToString());
+    ini.WriteInt(L"task_bar", L"item_order_version", 2);       //2: with the video memory item (1.0.1)
     ini.WriteString(L"task_bar", L"plugin_display_item", m_taskbar_data.plugin_display_item.ToString());
     ini.WriteBool(L"task_bar", L"auto_save_taskbar_color_settings_to_preset", m_taskbar_data.auto_save_taskbar_color_settings_to_preset);
 
@@ -1582,8 +1608,10 @@ bool CTrafficMonitorApp::IsTaksbarItemDisplayed(CommonDisplayItem item) const
             break;
         case TDI_GPU_USAGE:
         case TDI_GPU_TEMP:
+        case TDI_GPU_VRAM:
             bit = TaskBarSettingData::LAPTOP_ITEM_GPU;
-            has_configured = m_taskbar_data.display_item.Contains(TDI_GPU_USAGE) || m_taskbar_data.display_item.Contains(TDI_GPU_TEMP);
+            has_configured = m_taskbar_data.display_item.Contains(TDI_GPU_USAGE) || m_taskbar_data.display_item.Contains(TDI_GPU_TEMP)
+                || m_taskbar_data.display_item.Contains(TDI_GPU_VRAM);
             fallback = (type == TDI_GPU_USAGE);
             break;
         case TDI_MEMORY:

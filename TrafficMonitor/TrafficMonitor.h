@@ -61,6 +61,8 @@ public:
     float m_main_board_temperature{ -1 };    //主板温度
     float m_memory_temperature{ -1 };       //hottest memory module (DIMM SPD sensor); -1 if none (always -1 in the lite build)
     int m_gpu_usage{ -1 };      //显卡利用率
+    int m_gpu_vram_usage{ -1 };     //video memory in use, % of the GPU's dedicated memory (-1: no reading)
+    unsigned long long m_gpu_vram_used{}, m_gpu_vram_total{};    //bytes
     int m_hdd_usage{ -1 };      //硬盘利用率
 
     unsigned __int64 m_today_up_traffic{};  //今天已使用的上传流量

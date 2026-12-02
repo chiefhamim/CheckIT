@@ -498,7 +498,7 @@ std::vector<DisplayItem> CRingsSettingsDlg::ItemsOfKind(RingKind kind)
     switch (kind)
     {
     case RingKind::CPU: return { TDI_CPU, TDI_CPU_TEMP, TDI_CPU_FREQ };
-    case RingKind::GPU: return { TDI_GPU_USAGE, TDI_GPU_TEMP };
+    case RingKind::GPU: return { TDI_GPU_USAGE, TDI_GPU_TEMP, TDI_GPU_VRAM };
     case RingKind::RAM: return { TDI_MEMORY };
     case RingKind::BOARD: return { TDI_MAIN_BOARD_TEMP };
     case RingKind::NET: return { TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED };

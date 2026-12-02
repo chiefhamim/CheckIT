@@ -516,7 +516,7 @@ void CTaskBarModernLayout::BuildGroups(const std::vector<CommonDisplayItem>& ite
         switch (item.ItemType())
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: kind = GroupKind::CPU; break;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: kind = GroupKind::GPU; break;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: kind = GroupKind::GPU; break;
         case TDI_MEMORY: kind = GroupKind::RAM; break;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: kind = GroupKind::NET; break;
         case TDI_HDD_USAGE: case TDI_HDD_TEMP: kind = GroupKind::DISK; break;
@@ -579,7 +579,7 @@ namespace
         switch (item)
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: kind = static_cast<int>(RingKind::CPU); return true;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: kind = static_cast<int>(RingKind::GPU); return true;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: kind = static_cast<int>(RingKind::GPU); return true;
         case TDI_MEMORY: kind = static_cast<int>(RingKind::RAM); return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: kind = static_cast<int>(RingKind::NET); return true;
         case TDI_HDD_USAGE: case TDI_HDD_TEMP: kind = static_cast<int>(RingKind::DISK); return true;
@@ -1154,9 +1154,9 @@ std::wstring CTaskBarModernLayout::GetTemperatureText(float temperature, bool sa
 void CTaskBarModernLayout::AddPrimaryRuns(const Group& group, bool sample, Line& line) const
 {
     const DisplayItem item = group.items.front();
-    if (IsTemperatureItem(item) || item == TDI_CPU_FREQ)
+    if (IsTemperatureItem(item) || item == TDI_CPU_FREQ || item == TDI_GPU_VRAM)
     {
-        //Compact: "51°", "4.8G"
+        //Compact: "51°", "4.8G", video memory "2.1G"
         Line secondary;
         Group single{ group };
         single.items.assign(1, item);
@@ -1213,6 +1213,21 @@ void CTaskBarModernLayout::AddSecondaryRuns(const Group& group, size_t first, bo
             {
                 wchar_t buff[32];
                 swprintf_s(buff, L"%.1f", theApp.m_cpu_freq);
+                text = buff;
+            }
+            text += L'G';
+        }
+        else if (item == TDI_GPU_VRAM)
+        {
+            //Video memory in use, GB: "2.1G" (as compact as the CPU clock)
+            if (sample)
+                text = SampleNumber(L"00.0", ROLE_SECONDARY);
+            else if (theApp.m_gpu_vram_usage < 0)
+                text = L"--";
+            else
+            {
+                wchar_t buff[32];
+                swprintf_s(buff, L"%.1f", static_cast<double>(theApp.m_gpu_vram_used) / (1024.0 * 1024.0 * 1024.0));
                 text = buff;
             }
             text += L'G';
@@ -2590,6 +2605,8 @@ namespace
         }
         if (item == TDI_CPU_FREQ)
             return theApp.m_cpu_freq > 0.f ? theApp.m_cpu_freq : DetailHistory::GAP;
+        if (item == TDI_GPU_VRAM)
+            return theApp.m_gpu_vram_usage >= 0 ? static_cast<float>(theApp.m_gpu_vram_usage) : DetailHistory::GAP;
         return DetailHistory::GAP;
     }
 
@@ -2610,7 +2627,7 @@ void CTaskBarModernLayout::RecordHistory()
         while (series.size() > capacity)
             series.pop_front();
     };
-    for (DisplayItem item : { TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_HDD_TEMP, TDI_MAIN_BOARD_TEMP, TDI_CPU_FREQ })
+    for (DisplayItem item : { TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_HDD_TEMP, TDI_MAIN_BOARD_TEMP, TDI_CPU_FREQ, TDI_GPU_VRAM })
         push(static_cast<int>(item), HistoryValue(item));
     //Built-in groups whose value is a sensor (FAN / SENSOR groups: CRingEngine keeps their history)
     CRingEngine& engine = CRingEngine::Instance();
@@ -2761,6 +2778,11 @@ void CTaskBarModernLayout::BuildCell(const Group& group, bool sample, Cell& cell
             //A temperature: its position on 30-90 °C (1.0.1 polish P7: on 0-100 an idle 44 °C board read as a half-full bar)
             const float temperature = GetTemperatureValue(item);
             cell.level = temperature <= 0.f ? -1.f : (std::max)(1.f, ClampLevel((temperature - TEMP_LEVEL_LOW) * 100.f / (TEMP_LEVEL_HIGH - TEMP_LEVEL_LOW)));
+        }
+        else if (item == TDI_GPU_VRAM)
+        {
+            //Video memory alone in its group (GPU usage hidden): the share of dedicated memory in use
+            cell.level = theApp.m_gpu_vram_usage < 0 ? -1.f : ClampLevel(static_cast<float>(theApp.m_gpu_vram_usage));
         }
         cell.graphic = (group.kind != GroupKind::TODAY);
     }

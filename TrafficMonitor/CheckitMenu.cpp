@@ -1777,7 +1777,7 @@ namespace
     const DisplayItem* DeviceItems(unsigned int bit, size_t& count)
     {
         static const DisplayItem CPU[]{ TDI_CPU, TDI_CPU_TEMP, TDI_CPU_FREQ };
-        static const DisplayItem GPU[]{ TDI_GPU_USAGE, TDI_GPU_TEMP };
+        static const DisplayItem GPU[]{ TDI_GPU_USAGE, TDI_GPU_TEMP, TDI_GPU_VRAM };
         static const DisplayItem RAM[]{ TDI_MEMORY };
         static const DisplayItem BOARD[]{ TDI_MAIN_BOARD_TEMP };
         static const DisplayItem NET[]{ TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED };

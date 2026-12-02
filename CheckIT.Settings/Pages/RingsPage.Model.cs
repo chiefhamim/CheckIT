@@ -235,8 +235,8 @@ internal static class RingsConfig
 
     // DisplayItem (DisplayItem.h) as bits of [task_bar] tbar_display_item
     public const int TDI_UP = 0, TDI_DOWN = 1, TDI_CPU = 2, TDI_MEMORY = 3, TDI_GPU_USAGE = 4, TDI_CPU_TEMP = 5, TDI_GPU_TEMP = 6,
-        TDI_HDD_TEMP = 7, TDI_MAIN_BOARD_TEMP = 8, TDI_HDD_USAGE = 9, TDI_TOTAL_SPEED = 10, TDI_CPU_FREQ = 11, TDI_TODAY_TRAFFIC = 12;
-    public const int BuiltinItemCount = 13;
+        TDI_HDD_TEMP = 7, TDI_MAIN_BOARD_TEMP = 8, TDI_HDD_USAGE = 9, TDI_TOTAL_SPEED = 10, TDI_CPU_FREQ = 11, TDI_TODAY_TRAFFIC = 12, TDI_GPU_VRAM = 13;
+    public const int BuiltinItemCount = 14;
     public const int DefaultDisplayItems = (1 << TDI_UP) | (1 << TDI_DOWN);
 
     private static readonly (RingKind Kind, string Key)[] Kinds =
@@ -383,7 +383,7 @@ internal static class RingsConfig
     public static RingKind? KindOfItem(int item) => item switch
     {
         TDI_CPU or TDI_CPU_TEMP or TDI_CPU_FREQ => RingKind.Cpu,
-        TDI_GPU_USAGE or TDI_GPU_TEMP => RingKind.Gpu,
+        TDI_GPU_USAGE or TDI_GPU_TEMP or TDI_GPU_VRAM => RingKind.Gpu,
         TDI_MEMORY => RingKind.Ram,
         TDI_UP or TDI_DOWN or TDI_TOTAL_SPEED => RingKind.Net,
         TDI_HDD_USAGE or TDI_HDD_TEMP => RingKind.Disk,
@@ -395,7 +395,7 @@ internal static class RingsConfig
     public static int[] ItemsOfKind(RingKind kind) => kind switch
     {
         RingKind.Cpu => new[] { TDI_CPU, TDI_CPU_TEMP, TDI_CPU_FREQ },
-        RingKind.Gpu => new[] { TDI_GPU_USAGE, TDI_GPU_TEMP },
+        RingKind.Gpu => new[] { TDI_GPU_USAGE, TDI_GPU_TEMP, TDI_GPU_VRAM },
         RingKind.Ram => new[] { TDI_MEMORY },
         RingKind.Board => new[] { TDI_MAIN_BOARD_TEMP },
         RingKind.Net => new[] { TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED },

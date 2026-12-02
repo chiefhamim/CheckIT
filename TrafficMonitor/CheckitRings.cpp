@@ -57,7 +57,7 @@ namespace
         switch (item)
         {
         case TDI_CPU: case TDI_CPU_TEMP: case TDI_CPU_FREQ: kind = RingKind::CPU; return true;
-        case TDI_GPU_USAGE: case TDI_GPU_TEMP: kind = RingKind::GPU; return true;
+        case TDI_GPU_USAGE: case TDI_GPU_TEMP: case TDI_GPU_VRAM: kind = RingKind::GPU; return true;
         case TDI_MEMORY: kind = RingKind::RAM; return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: kind = RingKind::NET; return true;
         case TDI_HDD_USAGE: case TDI_HDD_TEMP: kind = RingKind::DISK; return true;

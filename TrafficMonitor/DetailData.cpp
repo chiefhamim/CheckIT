@@ -1644,6 +1644,8 @@ struct CDetailData::Impl
     mutable std::mutex lock;
     CpuDetail cpu;
     GpuDetail gpu;
+    unsigned long long pdh_vram_used{}, pdh_vram_total{};     // SetPdhVram: the taskbar item's counter (fallback)
+    int pdh_vram_percent{ -1 };
     RamDetail ram;
     BoardDetail board;
     NetDetail net;
@@ -2548,12 +2550,28 @@ CpuDetail CDetailData::GetCpu() const
     return result;
 }
 
+void CDetailData::SetPdhVram(unsigned long long used, unsigned long long total, int percent)
+{
+    std::lock_guard<std::mutex> lock(m_impl->lock);
+    m_impl->pdh_vram_used = used;
+    m_impl->pdh_vram_total = total;
+    m_impl->pdh_vram_percent = percent;
+}
+
 GpuDetail CDetailData::GetGpu() const
 {
     std::lock_guard<std::mutex> lock(m_impl->lock);
     GpuDetail result = m_impl->gpu;
     if (m_impl->published_static_ready)
         m_impl->ApplyStaticGpu(result, m_impl->published_static);
+    //No sensor library (lite build, LHM off): the video memory counter of the taskbar item (PDH, any vendor)
+    if (!result.vram_used && m_impl->pdh_vram_percent >= 0)
+    {
+        result.vram_used.Set(m_impl->pdh_vram_used);
+        if (!result.vram_total && m_impl->pdh_vram_total > 0)
+            result.vram_total.Set(m_impl->pdh_vram_total);
+        result.vram_used_percent.Set(static_cast<float>(m_impl->pdh_vram_percent));
+    }
     return result;
 }
 
