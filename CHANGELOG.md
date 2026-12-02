@@ -65,7 +65,7 @@
 ### Known limitations
 
 - Bluetooth batteries were checked in the render test but not yet on a PC with Bluetooth devices. Please report a
-  device that Windows shows with a battery and CheckIT does not (issue #32).
+  device that Windows shows with a battery and CheckIT does not.
 
 ## CheckIT 1.0.0 (30 November 2026)
 
