@@ -1793,6 +1793,7 @@ bool CTaskBarDlg::HitTestDetailGroup(CPoint point, DetailDevice& device, CPoint&
         case TDI_MEMORY: out = DetailDevice::RAM; return true;
         case TDI_MAIN_BOARD_TEMP: out = DetailDevice::BOARD; return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: out = DetailDevice::NET; return true;
+        case TDI_HDD_USAGE: case TDI_HDD_TEMP: out = DetailDevice::DISK; return true;
         default: return false;
         }
     };
@@ -1836,6 +1837,7 @@ bool CTaskBarDlg::HitTestClassicDevice(CPoint point, DetailDevice& device, CRect
         case TDI_MEMORY: out = DetailDevice::RAM; return true;
         case TDI_MAIN_BOARD_TEMP: out = DetailDevice::BOARD; return true;
         case TDI_UP: case TDI_DOWN: case TDI_TOTAL_SPEED: out = DetailDevice::NET; return true;
+        case TDI_HDD_USAGE: case TDI_HDD_TEMP: out = DetailDevice::DISK; return true;
         default: return false;
         }
     };

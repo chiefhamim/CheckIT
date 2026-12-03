@@ -433,7 +433,8 @@ struct NetDetail
 
 // FAN and SENSOR: the flyouts of the ring model's FAN / SENSOR groups (their data comes from CRingEngine, CheckitRings.h;
 // while one is open the sensor snapshot is taken, so the fan list has every fan)
-enum class DetailDevice { CPU, GPU, RAM, BOARD, NET, FAN, SENSOR };
+// DISK: the drives (model, SSD / HDD, size, temperature, health, read / write, volumes), from GetBoard().drives
+enum class DetailDevice { CPU, GPU, RAM, BOARD, NET, FAN, SENSOR, DISK };
 
 // Where the LibreHardwareMonitor based fields stand.
 enum class DetailSensorState

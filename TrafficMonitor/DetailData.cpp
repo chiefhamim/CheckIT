@@ -2824,7 +2824,7 @@ bool CDetailData::IsSensorSnapshotWanted() const
     return false;
 #else
     return m_impl->IsOpen(DetailDevice::CPU) || m_impl->IsOpen(DetailDevice::GPU) || m_impl->IsOpen(DetailDevice::RAM) || m_impl->IsOpen(DetailDevice::BOARD)
-        || m_impl->IsOpen(DetailDevice::FAN) || m_impl->IsOpen(DetailDevice::SENSOR) || CheckitRingsSnapshotWanted()
+        || m_impl->IsOpen(DetailDevice::FAN) || m_impl->IsOpen(DetailDevice::SENSOR) || m_impl->IsOpen(DetailDevice::DISK) || CheckitRingsSnapshotWanted()
         || CheckitHoverCardSensorsWanted() || CReadingsLogger::Instance().WantsSensorSnapshot();
 #endif
 }

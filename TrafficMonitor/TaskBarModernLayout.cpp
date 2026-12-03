@@ -1016,7 +1016,8 @@ bool CTaskBarModernLayout::HitTestDevice(CPoint point, DetailDevice& device, CRe
         case GroupKind::NET: case GroupKind::TODAY: device = DetailDevice::NET; break;
         case GroupKind::FAN: device = DetailDevice::FAN; break;
         case GroupKind::SENSOR: device = DetailDevice::SENSOR; break;
-        default: return false;      //disk: no details
+        case GroupKind::DISK: device = DetailDevice::DISK; break;
+        default: return false;
         }
         if (group_index != nullptr)
             *group_index = group.config;
@@ -1044,6 +1045,7 @@ bool CTaskBarModernLayout::FindDevice(DetailDevice device, int group_index, CPoi
         case GroupKind::NET: case GroupKind::TODAY: group_device = DetailDevice::NET; break;
         case GroupKind::FAN: group_device = DetailDevice::FAN; break;
         case GroupKind::SENSOR: group_device = DetailDevice::SENSOR; break;
+        case GroupKind::DISK: group_device = DetailDevice::DISK; break;
         default: continue;
         }
         if (group_device != device)
