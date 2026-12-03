@@ -2357,10 +2357,17 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
             m_is_foreground_fullscreen = CCommon::IsForegroundFullscreen(h_current_monitor);
             if (theApp.m_main_wnd_data.hide_main_wnd_when_fullscreen)       //当设置了全屏时隐藏悬浮窗时
             {
+                //Only on a change: shown again without taking the focus, and put back on top of the other windows
                 if (m_is_foreground_fullscreen || theApp.m_cfg_data.m_hide_main_window)
-                    ShowWindow(SW_HIDE);
-                else
-                    ShowWindow(SW_RESTORE);
+                {
+                    if (IsWindowVisible())
+                        ShowWindow(SW_HIDE);
+                }
+                else if (!IsWindowVisible())
+                {
+                    ShowWindow(SW_SHOWNOACTIVATE);
+                    SetAlwaysOnTop();
+                }
             }
             else            //如果没有设置全屏时隐藏悬浮窗，则如果有程序进入全屏状态，则设置一次窗口置顶
             {
