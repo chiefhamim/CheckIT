@@ -1,5 +1,21 @@
 # Changelog
 
+## CheckIT 1.0.4 (unreleased)
+
+### New
+
+- **Disk details** (issue #40): click the disk reading on the taskbar for a Disks popup with every drive: model, SSD or
+  HDD, size, temperature, health, read and write speed, and the free space of each volume. Hovering shows a disk card
+  with the activity of the last minute and the hottest drive. Works in every taskbar style.
+
+### Fixes
+
+- **Settings app crash on close.** Since 1.0.2 the Settings app could crash as its window closed, whatever page was
+  open (Windows reported a CoreMessagingXP error). Changes were already saved, but the crash report was alarming.
+- **Floating window disappearing.** With "Hide when a full-screen program runs" on (the default), a maximized window
+  with a title bar counted as full screen when the taskbar hides itself, so the floating window vanished behind it.
+  Only borderless full-screen windows (games, videos, F11) hide it now, and it comes back on top.
+
 ## CheckIT 1.0.3 (2 December 2026)
 
 ### New
