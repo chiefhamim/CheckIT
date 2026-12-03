@@ -771,7 +771,13 @@ bool CCommon::IsForegroundFullscreen(HMONITOR hMonitor)
     if (hWnd != GetDesktopWindow() && class_name != _T("WorkerW") && hWnd != GetShellWindow())//如果前台窗口不是桌面窗口，也不是控制台窗口
     {
         GetWindowRect(hWnd, &rcApp);    //获取前台窗口的坐标
-        if (rcApp.left <= monitorRect.left && //如果前台窗口的坐标完全覆盖住桌面窗口，就表示前台窗口是全屏的
+        //A window that covers the monitor is full screen only when it has no title bar (games, videos, F11 browsers).
+        //A maximized window with a title bar also covers the monitor when the taskbar hides itself; counting it hid the
+        //floating window whenever such a window was in front.
+        const LONG style = GetWindowLong(hWnd, GWL_STYLE);
+        const bool has_title_bar = (style & WS_CAPTION) == WS_CAPTION;
+        if (!has_title_bar &&
+            rcApp.left <= monitorRect.left && //如果前台窗口的坐标完全覆盖住桌面窗口，就表示前台窗口是全屏的
             rcApp.top <= monitorRect.top &&
             rcApp.right >= monitorRect.right &&
             rcApp.bottom >= monitorRect.bottom)

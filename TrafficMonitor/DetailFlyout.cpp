@@ -431,10 +431,10 @@ namespace
     DetailDevice s_last_close_device{};
     int s_last_close_group{ -1 };
     bool s_closed_by_deactivation{};
-    int s_tabs[7]{};                // last tab per DetailDevice
+    int s_tabs[8]{};                // last tab per DetailDevice
     int s_chart_range{};            // NET usage chart: 0 days, 1 weeks, 2 months
 
-    int DeviceIndex(DetailDevice device) { return (std::max)(0, (std::min)(6, static_cast<int>(device))); }
+    int DeviceIndex(DetailDevice device) { return (std::max)(0, (std::min)(7, static_cast<int>(device))); }
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1993,7 +1993,7 @@ struct CDetailFlyout::Impl
                 return Tx(L"IDS_FLY_STATUS_BUSY", L"Busy");
             }
             return m.ring_percent < 10 ? Tx(L"IDS_FLY_STATUS_IDLE", L"Idle") : Tx(L"IDS_FLY_STATUS_NORMAL", L"Normal");
-        case DetailDevice::BOARD:
+        case DetailDevice::BOARD: case DetailDevice::DISK:
             if (m.ring_percent >= 85)
             {
                 dot = warn;
@@ -2050,6 +2050,13 @@ struct CDetailFlyout::Impl
             rrect(3, 3, 18, 18, 2);
             rrect(7, 7, 6, 6, 1);
             line(16, 7, 17, 7); line(16, 11, 17, 11); line(7, 17, 17, 17);
+            break;
+        case DetailDevice::DISK:
+            //A drive: a rounded box with a divider and an activity light
+            rrect(3, 5, 18, 14, 2);
+            line(3, 13, 21, 13);
+            rt->FillEllipse(D2D1::Ellipse(P(17, 16), 1.2f, 1.2f), b);
+            line(6, 16, 11, 16);
             break;
         default:
             line(7, 20, 7, 5); line(3, 9, 7, 5); line(7, 5, 11, 9);
@@ -3247,7 +3254,7 @@ struct CDetailFlyout::Impl
             switch (m.device)
             {
             case DetailDevice::CPU: case DetailDevice::GPU: case DetailDevice::RAM: title = Tx(IDS_FLY_USAGE, L"Usage"); break;
-            case DetailDevice::BOARD: title = Tx(IDS_FLY_TEMPERATURE, L"Temperature"); break;
+            case DetailDevice::BOARD: case DetailDevice::DISK: title = Tx(IDS_FLY_TEMPERATURE, L"Temperature"); break;
             case DetailDevice::FAN: case DetailDevice::SENSOR: title = Tx(L"IDS_FLY_LIVE_TITLE", L"Live"); break;
             default: title = Tx(L"IDS_FLY_SPEED_TITLE", L"Speed"); break;
             }
@@ -4855,7 +4862,7 @@ bool CDetailFlyout::RenderForTest(DetailDevice device, int group, UINT dpi, bool
     if (bitmap == nullptr || !CD2D1Support::CheckSupport() || !CDWriteSupport::CheckSupport())
         return false;
     //The render test must not change what the app remembers
-    int saved_tabs[7];
+    int saved_tabs[8];
     std::copy(std::begin(s_tabs), std::end(s_tabs), std::begin(saved_tabs));
     const int saved_range = s_chart_range;
     CDetailFlyout flyout;       //never created: no window, only the content

@@ -264,7 +264,7 @@ namespace DetailFly
     // [flyout] settings and the render test's file names. FAN and SENSOR have none (one page).
     std::vector<std::wstring> TabKeys(DetailDevice device);
     int TabCount(DetailDevice device);
-    const wchar_t* DeviceKey(DetailDevice device);      // "cpu", "gpu", "ram", "mb", "net", "fan", "sensor"
+    const wchar_t* DeviceKey(DetailDevice device);      // "cpu", "gpu", "ram", "mb", "net", "fan", "sensor", "disk"
 
     /////////////////////////////////////////////////////////////////////////
     // Text helpers (shared with DetailFlyout.cpp)

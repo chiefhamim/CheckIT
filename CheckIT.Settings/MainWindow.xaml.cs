@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -15,6 +15,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly IniFile _ini;
     private readonly Dictionary<string, Page> _pages = new();
+    private bool _closing;      // set when the window starts closing: no more work queued against its XAML tree
     private readonly List<(string Text, string Page, string? Anchor)> _searchIndex = new();
     private bool _dirty;
 
@@ -54,7 +55,8 @@ public sealed partial class MainWindow : Window
 
         // While the window is open, CheckIT sends further requests through settings_request.ini
         _request = new SettingsRequest(DispatcherQueue, OnRequest);
-        Closed += (s, e) => { _request?.Dispose(); _request = null; };
+        AppWindow.Closing += (s, e) => _closing = true;
+        Closed += (s, e) => { _closing = true; _request?.Dispose(); _request = null; };
 
         ShotMode.Setup(this, Root);
     }
@@ -177,25 +179,32 @@ public sealed partial class MainWindow : Window
     private static Type? PageType(string tag) =>
         PageTypes.TryGetValue(tag, out var name) ? Type.GetType("CheckIT.Settings.Pages." + name) : null;
 
-    private static Page CreatePage(string tag)
+    private Page CreatePage(string tag)
     {
         var type = PageType(tag);
         var page = type != null ? (Page)Activator.CreateInstance(type)! : new PlaceholderPage(tag);
-        // Rows with switches / number boxes / drop-downs but no accessible name: name them after the row title
-        page.Loaded += (s, e) => AccessibleNames.Apply(page);
+        // Rows with switches / number boxes / drop-downs but no accessible name: name them after the row title.
+        // Never while the window closes: a pass queued then runs against a XAML tree that is being torn down, and
+        // WinUI ends the process (RPC_E_WRONG_THREAD in CoreMessagingXP), which crashed Settings on almost every close.
+        page.Loaded += (s, e) =>
+        {
+            if (!_closing)
+                AccessibleNames.Apply(page);
+        };
         // Rows shown later (advanced options, lists filled on demand): name them too, at most once per layout burst
         bool queued = false;
         long last = 0;
         page.LayoutUpdated += (s, e) =>
         {
-            if (queued || Environment.TickCount64 - last < 500)
+            if (_closing || queued || Environment.TickCount64 - last < 500)
                 return;
             queued = true;
             page.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
                 queued = false;
                 last = Environment.TickCount64;
-                AccessibleNames.Apply(page);
+                if (!_closing && page.XamlRoot != null)
+                    AccessibleNames.Apply(page);
             });
         };
         return page;

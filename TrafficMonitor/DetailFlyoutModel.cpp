@@ -71,6 +71,7 @@ namespace DetailFly
         case DetailDevice::BOARD: return Tx(IDS_FLY_MAINBOARD, L"Mainboard");
         case DetailDevice::FAN: return Tx(IDS_FLY_FAN, L"Fan");
         case DetailDevice::SENSOR: return Tx(IDS_RING_SENSOR, L"Sensor");
+        case DetailDevice::DISK: return Tx(L"IDS_FLY_DISKS", L"Disks");
         default: return Tx(IDS_FLY_NETWORK, L"Network");
         }
     }
@@ -85,6 +86,7 @@ namespace DetailFly
         case DetailDevice::BOARD: return L"mb";
         case DetailDevice::FAN: return L"fan";
         case DetailDevice::SENSOR: return L"sensor";
+        case DetailDevice::DISK: return L"disk";
         default: return L"net";
         }
     }
@@ -98,6 +100,7 @@ namespace DetailFly
         case DetailDevice::RAM: return { L"overview", L"modules", L"processes" };
         case DetailDevice::BOARD: return { L"overview", L"sensors", L"voltages", L"drives" };
         case DetailDevice::NET: return { L"live", L"usage", L"adapters" };
+        case DetailDevice::DISK: return {};
         default: return {};
         }
     }
@@ -1384,6 +1387,88 @@ namespace
         Add(m.right, std::move(hardware));
     }
 
+    // Every connected drive, one card each: model, bus, SSD / HDD, size, temperature, health, read / write, activity
+    // and its volumes (the Mainboard flyout's Drives tab and the Disks flyout)
+    void AddDrives(Model& m, const BoardDetail& board, const BuildContext& c)
+    {
+        const Palette& pal = c.pal;
+        const bool light = c.light;
+        if (board.drives.empty())
+        {
+            Add(m.top, MakeEmpty(Tx(L"IDS_FLY_DRIVES_CAPTION", L"DRIVES"), Tx(L"IDS_FLY_NO_DRIVES", L"No drives found"), {}));
+            return;
+        }
+        for (size_t i = 0; i < board.drives.size(); i++)
+        {
+            const DetailDrive& d = board.drives[i];
+            std::wstring note = d.bus;
+            if (d.media_known)
+                note += (note.empty() ? L"" : L" · ") + std::wstring(d.ssd ? L"SSD" : L"HDD");
+            if (d.size > 0)
+                note += (note.empty() ? L"" : L" · ") + DF::Bytes(d.size);
+            Block block = MakeSection(d.model, note);
+            if (d.temperature)
+                block.rows.push_back(MakeRow(Tx(IDS_FLY_TEMPERATURE, L"Temperature"), Temp(d.temperature.value),
+                    CTaskBarModernLayout::TemperatureColor(d.temperature.value, light)));
+            if (d.life)
+                block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_HEALTH", L"Health"), DF::Percent(d.life.value), pal.primary));
+            if (d.read_rate || d.write_rate)
+                block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_RW", L"Read / write"),
+                    DF::Speed(static_cast<unsigned long long>(d.read_rate.valid ? d.read_rate.value : 0.f)) + L" / "
+                    + DF::Speed(static_cast<unsigned long long>(d.write_rate.valid ? d.write_rate.value : 0.f)), pal.primary));
+            if (d.activity)
+                block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_ACTIVITY", L"Activity"), DF::Percent(d.activity.value), pal.primary));
+            for (const auto& v : d.volumes)
+            {
+                const std::wstring key = v.label.empty() ? v.root : v.root + L"  " + v.label;
+                const std::wstring value = v.total > 0
+                    ? TxFormat(L"IDS_FLY_VOLUME_FREE", L"<%1%> free of <%2%>", { DF::Bytes(v.free), DF::Bytes(v.total) })
+                    : std::wstring(L"—");
+                block.rows.push_back(MakeRow(key, value, pal.primary));
+            }
+            if (d.removable)
+                block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_REMOVABLE", L"Removable"), Tx(L"IDS_YES", L"Yes"), pal.primary));
+            if (block.rows.empty())
+                block.rows.push_back(MakeHint(Tx(L"IDS_FLY_DRIVE_NO_VOLUMES", L"No volumes")));
+            Add(i % 2 == 0 ? m.left : m.right, std::move(block));
+        }
+        if (std::none_of(board.drives.begin(), board.drives.end(), [](const DetailDrive& d) { return d.temperature.valid || d.life.valid; }))
+            m.footer = Tx(L"IDS_FLY_DRIVES_NOTE", L"Temperature, health and activity need hard disk monitoring (General > Read sensors for)");
+    }
+
+    /////////////////////////////////////////////////////////////////////////
+    // Disks: the drives on their own (a click on the taskbar's disk reading)
+
+    void BuildDisk(Model& m, const BuildContext& c)
+    {
+        const BoardDetail board = CDetailData::Instance().GetBoard();
+        const bool light = c.light;
+        m.title = Tx(L"IDS_FLY_DISKS", L"Disks");
+        m.title_color = c.pal.primary;
+        //Subtitle: "2 drives · 2.5 TB"
+        unsigned long long total = 0;
+        for (const auto& d : board.drives)
+            total += d.size;
+        if (!board.drives.empty())
+            m.subtitle = TxFormat(L"IDS_FLY_N_DRIVES", L"<%1%> drives", { std::to_wstring(board.drives.size()) })
+                + (total > 0 ? L" · " + DF::Bytes(total) : std::wstring{});
+        //Header ring: the hottest drive
+        float hottest = -1.f;
+        for (const auto& d : board.drives)
+            if (d.temperature && d.temperature.value > hottest)
+                hottest = d.temperature.value;
+        m.ring_kind = HeaderRing::Temperature;
+        if (hottest > 0.f)
+        {
+            m.ring_percent = ClampPercent(hottest);
+            m.ring_color = CTaskBarModernLayout::HeatRingColor(hottest, light);
+        }
+        else
+            m.ring_color = DeviceColor(DetailDevice::DISK, light);
+        m.no_graph = true;
+        AddDrives(m, board, c);
+    }
+
     /////////////////////////////////////////////////////////////////////////
     // Mainboard
 
@@ -1427,48 +1512,7 @@ namespace
 
         if (c.tab == 3)
         {
-            //Every connected drive: model, bus, SSD / HDD, size, temperature, health, activity and its volumes
-            if (board.drives.empty())
-            {
-                Add(m.top, MakeEmpty(Tx(L"IDS_FLY_DRIVES_CAPTION", L"DRIVES"), Tx(L"IDS_FLY_NO_DRIVES", L"No drives found"), {}));
-                return;
-            }
-            for (size_t i = 0; i < board.drives.size(); i++)
-            {
-                const DetailDrive& d = board.drives[i];
-                std::wstring note = d.bus;
-                if (d.media_known)
-                    note += (note.empty() ? L"" : L" · ") + std::wstring(d.ssd ? L"SSD" : L"HDD");
-                if (d.size > 0)
-                    note += (note.empty() ? L"" : L" · ") + DF::Bytes(d.size);
-                Block block = MakeSection(d.model, note);
-                if (d.temperature)
-                    block.rows.push_back(MakeRow(Tx(IDS_FLY_TEMPERATURE, L"Temperature"), Temp(d.temperature.value),
-                        CTaskBarModernLayout::TemperatureColor(d.temperature.value, light)));
-                if (d.life)
-                    block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_HEALTH", L"Health"), DF::Percent(d.life.value), pal.primary));
-                if (d.read_rate || d.write_rate)
-                    block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_RW", L"Read / write"),
-                        DF::Speed(static_cast<unsigned long long>(d.read_rate.valid ? d.read_rate.value : 0.f)) + L" / "
-                        + DF::Speed(static_cast<unsigned long long>(d.write_rate.valid ? d.write_rate.value : 0.f)), pal.primary));
-                if (d.activity)
-                    block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_ACTIVITY", L"Activity"), DF::Percent(d.activity.value), pal.primary));
-                for (const auto& v : d.volumes)
-                {
-                    const std::wstring key = v.label.empty() ? v.root : v.root + L"  " + v.label;
-                    const std::wstring value = v.total > 0
-                        ? TxFormat(L"IDS_FLY_VOLUME_FREE", L"<%1%> free of <%2%>", { DF::Bytes(v.free), DF::Bytes(v.total) })
-                        : std::wstring(L"—");
-                    block.rows.push_back(MakeRow(key, value, pal.primary));
-                }
-                if (d.removable)
-                    block.rows.push_back(MakeRow(Tx(L"IDS_FLY_DRIVE_REMOVABLE", L"Removable"), Tx(L"IDS_YES", L"Yes"), pal.primary));
-                if (block.rows.empty())
-                    block.rows.push_back(MakeHint(Tx(L"IDS_FLY_DRIVE_NO_VOLUMES", L"No volumes")));
-                Add(i % 2 == 0 ? m.left : m.right, std::move(block));
-            }
-            if (std::none_of(board.drives.begin(), board.drives.end(), [](const DetailDrive& d) { return d.temperature.valid || d.life.valid; }))
-                m.footer = Tx(L"IDS_FLY_DRIVES_NOTE", L"Temperature, health and activity need hard disk monitoring (General > Read sensors for)");
+            AddDrives(m, board, c);
             return;
         }
         if (c.tab == 1)
@@ -2374,6 +2418,7 @@ namespace
         case DetailDevice::BOARD: BuildBoard(model, c); break;
         case DetailDevice::FAN: BuildFan(model, c); break;
         case DetailDevice::SENSOR: BuildSensor(model, c); break;
+        case DetailDevice::DISK: BuildDisk(model, c); break;
         default: BuildNet(model, c); break;
         }
         model.tab = c.tab;
@@ -2391,6 +2436,7 @@ namespace
         case DetailDevice::GPU: return RingAccent(RingKind::GPU, Vivid(TDI_GPU_USAGE, light), light);
         case DetailDevice::RAM: return RingAccent(RingKind::RAM, Vivid(TDI_MEMORY, light), light);
         case DetailDevice::BOARD: return RingAccent(RingKind::BOARD, CTaskBarModernLayout::BoardColor(light), light);
+        case DetailDevice::DISK: return RingAccent(RingKind::DISK, Vivid(TDI_HDD_USAGE, light), light);
         case DetailDevice::FAN:
         case DetailDevice::SENSOR:
         {

@@ -83,6 +83,7 @@ namespace
         ULONGLONG anim_start{};
         bool animating{};
         std::deque<float> board_temps;      // the mainboard temperature, 60 s (DetailData keeps no history of it)
+        std::deque<float> disk_usage;       // the disk activity (%), 60 s
         ComPtr<ID2D1HwndRenderTarget> rt;
     } g;
 
@@ -185,6 +186,35 @@ namespace
         if (::GetComputerNameW(name, &len) && len > 0)
             return std::wstring(name, len);
         return T(L"TXT_HC_SUMMARY", L"This PC");
+    }
+
+    // Connected drives (at most `limit`): name and temperature, and under it the live read / write speed and the free space
+    void AddDriveRows(std::vector<Stat>& rows, const std::vector<DetailDrive>& drives, int limit)
+    {
+        using namespace DetailFormat;
+        int shown = 0;
+        for (const auto& d : drives)
+        {
+            if (shown++ >= limit)
+                break;
+            unsigned long long free_bytes = 0;
+            for (const auto& v : d.volumes)
+                free_bytes += v.free;
+            std::wstring space;
+            if (!d.volumes.empty())
+                space = Bytes(free_bytes) + L" " + T(L"TXT_HC_FREE", L"free");
+            else if (d.size > 0)
+                space = Bytes(d.size);
+            Stat row{ d.model, d.temperature ? Temperature(d.temperature.value) : space };
+            std::wstring sub;
+            if (d.read_rate || d.write_rate)
+                sub = T(L"TXT_HC_DRIVE_READ", L"Read") + L" " + Speed(static_cast<unsigned long long>(d.read_rate.valid ? d.read_rate.value : 0.f))
+                    + L"  ·  " + T(L"TXT_HC_DRIVE_WRITE", L"Write") + L" " + Speed(static_cast<unsigned long long>(d.write_rate.valid ? d.write_rate.value : 0.f));
+            if (d.temperature && !space.empty())
+                sub += (sub.empty() ? L"" : L"  ·  ") + space;
+            row.sub = sub;
+            rows.push_back(row);
+        }
     }
 
     // Free space on the Windows system drive (fast kernel query; used when BoardDetail::drives has not been populated yet)
@@ -564,30 +594,43 @@ namespace
             }
             if (board.fans.size() > 6)
                 c.rows.push_back({ Fmt(L"+%d", static_cast<int>(board.fans.size() - 6)), T(L"TXT_HC_MORE", L"more in details") });
-            // Connected drives: name and temperature, and under it the live read / write speed and the free space
-            int shown = 0;
+            AddDriveRows(c.rows, board.drives, 4);
+            break;
+        }
+        case DetailDevice::DISK:
+        {
+            // The drives on their own: activity graph, the hottest drive in the ring, a row per drive
+            const BoardDetail board = data.GetBoard();
+            c.title = T(L"TXT_HC_DISKS", L"Disks");
+            unsigned long long total = 0;
+            float hottest = theApp.m_hdd_temperature;
             for (const auto& d : board.drives)
             {
-                if (shown++ >= 4)
-                    break;
-                unsigned long long free_bytes = 0;
-                for (const auto& v : d.volumes)
-                    free_bytes += v.free;
-                std::wstring space;
-                if (!d.volumes.empty())
-                    space = Bytes(free_bytes) + L" " + T(L"TXT_HC_FREE", L"free");
-                else if (d.size > 0)
-                    space = Bytes(d.size);
-                Stat row{ d.model, d.temperature ? Temperature(d.temperature.value) : space };
-                std::wstring sub;
-                if (d.read_rate || d.write_rate)
-                    sub = T(L"TXT_HC_DRIVE_READ", L"Read") + L" " + Speed(static_cast<unsigned long long>(d.read_rate.valid ? d.read_rate.value : 0.f))
-                        + L"  ·  " + T(L"TXT_HC_DRIVE_WRITE", L"Write") + L" " + Speed(static_cast<unsigned long long>(d.write_rate.valid ? d.write_rate.value : 0.f));
-                if (d.temperature && !space.empty())
-                    sub += (sub.empty() ? L"" : L"  ·  ") + space;
-                row.sub = sub;
-                c.rows.push_back(row);
+                total += d.size;
+                if (d.temperature && d.temperature.value > hottest)
+                    hottest = d.temperature.value;
             }
+            if (!board.drives.empty())
+                c.subtitle = Fmt(L"%d ", static_cast<int>(board.drives.size())) + T(L"TXT_HC_DRIVES", L"drives") + (total > 0 ? L" · " + Bytes(total) : L"");
+            if (hottest > 0)
+            {
+                c.ring = (std::min)(100.f, hottest);
+                c.ring_text = Fmt(L"%.0f°", DetailFormat::ToDisplayTemperature(hottest));
+                c.ring_warn = hottest >= 60.f;
+            }
+            else if (theApp.m_hdd_usage >= 0)
+            {
+                c.ring = static_cast<float>(theApp.m_hdd_usage);
+                c.ring_text = Percent(c.ring);
+            }
+            std::vector<float> usage(g.disk_usage.begin(), g.disk_usage.end());
+            c.spark = Scale(usage, 0.f, 100.f);
+            c.spark_caption = T(L"TXT_HC_DISK_ACTIVITY", L"Activity") + L" · 60 s";
+            if (theApp.m_hdd_usage >= 0)
+                AddStat(c.stats, L"TXT_HC_DISK_ACTIVITY", L"Activity", Percent(static_cast<float>(theApp.m_hdd_usage)));
+            if (hottest > 0)
+                AddStat(c.stats, L"TXT_HC_HOTTEST", L"Hottest drive", Temperature(hottest));
+            AddDriveRows(c.rows, board.drives, 6);
             break;
         }
         case DetailDevice::NET:
@@ -1419,6 +1462,9 @@ namespace
         g.board_temps.push_back(t > 0 ? t : DetailHistory::GAP);
         while (g.board_temps.size() > 60)
             g.board_temps.pop_front();
+        g.disk_usage.push_back(theApp.m_hdd_usage >= 0 ? static_cast<float>(theApp.m_hdd_usage) : DetailHistory::GAP);
+        while (g.disk_usage.size() > 60)
+            g.disk_usage.pop_front();
     }
 }
 

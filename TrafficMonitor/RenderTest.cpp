@@ -2540,7 +2540,8 @@ int CRenderTest::Run(const std::wstring& out_dir)
         bool lhm_only;
     };
     const DeviceDef devices[]{ { DetailDevice::CPU, L"cpu", false }, { DetailDevice::GPU, L"gpu", false }, { DetailDevice::RAM, L"ram", false },
-        { DetailDevice::BOARD, L"mb", false }, { DetailDevice::NET, L"net", false }, { DetailDevice::FAN, L"fan", true }, { DetailDevice::SENSOR, L"sensor", true } };
+        { DetailDevice::BOARD, L"mb", false }, { DetailDevice::NET, L"net", false }, { DetailDevice::FAN, L"fan", true }, { DetailDevice::SENSOR, L"sensor", true },
+        { DetailDevice::DISK, L"disk", false } };
     for (const FlyDataset& dataset : FLY_DATASETS)
     {
         theApp.m_taskbar_data = g_base.taskbar;
@@ -2705,7 +2706,7 @@ int CRenderTest::Run(const std::wstring& out_dir)
     //Taskbar hover cards: hovercard_<device>_<theme>_<dpi>_<dataset>.png
     {
         const struct { DetailDevice device; const wchar_t* name; } cards[]{ { DetailDevice::CPU, L"cpu" }, { DetailDevice::GPU, L"gpu" },
-            { DetailDevice::RAM, L"ram" }, { DetailDevice::BOARD, L"mb" }, { DetailDevice::NET, L"net" } };
+            { DetailDevice::RAM, L"ram" }, { DetailDevice::BOARD, L"mb" }, { DetailDevice::NET, L"net" }, { DetailDevice::DISK, L"disk" } };
         const struct { FlyData id; const wchar_t* name; } sets[]{ { FlyData::Full, L"full" }, { FlyData::Many, L"many" } };
         for (const auto& set : sets)
         {
