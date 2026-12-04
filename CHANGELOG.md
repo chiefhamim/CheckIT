@@ -34,6 +34,8 @@
   History window's "Sunday" / "Monday" and chart-scale menu items were blank, and parts of the disk pop-up, the
   hover card and the Settings app stayed in English in Chinese. All CheckIT pop-up and Settings texts are now in
   `English.ini` and `Simplified_Chinese.ini` for translators.
+- **Settings crash after upgrading from 1.0.0.** Setup now removes old Settings app files that 1.0.0 left behind and that
+  made the Settings app close as it opened.
 - The status pill in the pop-up header ("Normal", "Busy") and the "Copied" chip have their text centred.
 
 ## CheckIT 1.0.4 (3 December 2026)
