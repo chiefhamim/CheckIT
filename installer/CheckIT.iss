@@ -11,7 +11,7 @@
 ;   - registers CheckIT's own sign-in task (CheckIT.exe --set-autorun) and removes it on uninstall
 
 #define AppName       "CheckIT"
-#define AppVersion    "1.0.4"
+#define AppVersion    "1.0.5"
 #define AppLabel      AppVersion       ; shown and in the file name (a pre-release adds a suffix, e.g. "1.0.2-beta.1")
 #define AppPublisher  "CheckIT"
 #define AppExe        "CheckIT.exe"
@@ -99,6 +99,7 @@ Source: "{#SrcDir}\skins\*";    DestDir: "{app}\skins";    Flags: ignoreversion 
 Source: "{#Root}\docs\USER_GUIDE.md";         DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "{#Root}\docs\SETTINGS_REFERENCE.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "{#Root}\docs\images\*";              DestDir: "{app}\docs\images"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Root}\docs\guide\*";               DestDir: "{app}\docs\guide"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Root}\LICENSE";                    DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\LICENSE_CN";                 DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\CHANGELOG.md";               DestDir: "{app}"; Flags: ignoreversion
@@ -106,6 +107,16 @@ Source: "THIRD-PARTY-NOTICES.txt";            DestDir: "{app}"; Flags: ignorever
 Source: "{#Root}\third_party\lhm-0.9.6\licenses\HidSharp-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 ; Microsoft Visual C++ runtime installer: extracted to {tmp} and run only when needed (see PrepareToInstall)
 Source: "redist\vc_redist.x64.exe"; Flags: dontcopy
+
+[InstallDelete]
+; Settings app files of 1.0.0 that later builds no longer ship; left behind, they override CheckIT.Settings.pri and
+; the Settings app crashes on open (CoreMessagingXP / Microsoft.UI.Xaml, seen upgrading 1.0.0 -> 1.0.3)
+Type: files; Name: "{app}\Settings\resources.pri"
+Type: files; Name: "{app}\Settings\*.xbf"
+Type: files; Name: "{app}\Settings\Pages\*.xbf"
+Type: files; Name: "{app}\Settings\Styles\*.xbf"
+Type: files; Name: "{app}\Settings\Controls\*.xbf"
+Type: files; Name: "{app}\Settings\runtimes\win-x64\native\WebView2Loader.dll"
 
 [INI]
 ; Program Files is read-only for normal processes: settings and history always go to %APPDATA%\CheckIT

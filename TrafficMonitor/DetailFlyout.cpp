@@ -407,6 +407,7 @@ namespace
         Thumb,      // the scroll bar thumb (drag)
         Menu,       // an item of the copy menu (index)
         Action,     // an empty-state action button (action)
+        Command,    // 1.0.5: a list button / switch / row (command: "bt.connect:<address>"...), run without closing
     };
 
     struct Hot
@@ -416,6 +417,7 @@ namespace
         bool body{};
         int index{ -1 };
         EmptyAction action{ EmptyAction::None };
+        std::wstring command;       // HotKind::Command
         std::wstring id;            // stable across rebuilds (focus, hover and the "Copied" chip follow it)
         std::wstring name;          // accessible name (row key, tab text...)
         std::wstring value;         // accessible value
@@ -555,6 +557,9 @@ struct CDetailFlyout::Impl
     // Direct2D
     ComPtr<ID2D1Factory> m_factory;
     ComPtr<ID2D1StrokeStyle> m_round_stroke;
+    uint64_t m_wireless_version{};          // 1.0.5: the shown wireless tab's data version (a change rebuilds)
+    int m_wireless_key{ -1 };               // device * 16 + tab whose data polls fast; -1: none
+    float m_dim{ 1.f };                     // 1.0.5: < 1 while drawing a dimmed list row (Brush scales every alpha)
     ComPtr<ID2D1HwndRenderTarget> m_rt;
     ComPtr<ID2D1SolidColorBrush> m_brush;
     ComPtr<ID2D1SolidColorBrush> m_fx[3];   // text ranges in other colours (ApplyTextEffects): unit, ▲ upload, ▼ download
@@ -783,6 +788,7 @@ struct CDetailFlyout::Impl
             ::KillTimer(Hwnd(), SHOW_TIMER_ID);
         }
         CDetailData::Instance().SetFlyoutOpen(m_device, false);
+        SyncWireless(0);
         s_last_close_tick = ::GetTickCount();
         s_last_close_device = m_device;
         s_last_close_group = m_group;
@@ -906,6 +912,11 @@ struct CDetailFlyout::Impl
             m_open_tick = ::GetTickCount64();       //the skeleton rows count from here
             Refresh(true);
             Reveal(true);
+            return;
+        }
+        if (IsWirelessTab(m_device, s_tabs[DeviceIndex(m_device)]) && WirelessVersion(m_device, s_tabs[DeviceIndex(m_device)]) != m_wireless_version)
+        {
+            Relayout();
             return;
         }
         if (data.GetTickSequence() == m_tick_sequence)
@@ -1067,9 +1078,30 @@ struct CDetailFlyout::Impl
             return it != m_expanded.end() ? it->second : default_expanded;
         };
         m_app_generation = CNetAppTracker::Instance().Generation();
+        SyncWireless(c.tab);
+        m_wireless_version = WirelessVersion(m_device, c.tab);
         Build(m_model, c);
         SaasArrange(m_model);
         PrepareIcons();
+    }
+
+    // 1.0.5: the Bluetooth / Wi-Fi / Devices data poll fast while their tab shows
+    void SyncWireless(int tab)
+    {
+        const int key = m_open ? static_cast<int>(m_device) * 16 + tab : -1;
+        if (key == m_wireless_key || m_test_render)
+            return;
+        m_wireless_key = key;
+        WirelessFastPolling(m_device, tab, m_open);
+    }
+
+    // A list button / switch / row: the action runs in the background, the flyout stays and shows the result
+    void RunCommand(const std::wstring& command)
+    {
+        if (command.empty())
+            return;
+        RunWirelessCommand(command);
+        Relayout();
     }
 
     bool IsLaptopMode() const
@@ -1280,6 +1312,25 @@ struct CDetailFlyout::Impl
             rt->DrawTextLayout(D2D1::Point2F(x, top), entry->layout.Get(), Brush(color, alpha), max_lines > 1 ? D2D1_DRAW_TEXT_OPTIONS_CLIP : D2D1_DRAW_TEXT_OPTIONS_NONE);
         }
         return box;
+    }
+
+    // One line of text in a pill or badge, its capitals' ink centred on cy (Text centres the line box, ascent and
+    // descent included, which puts capitals and digits ~0.06 em low: visible inside a 20-24 px pill).
+    void PillText(ID2D1RenderTarget* rt, TextStyle style, const std::wstring& text, float x, float cy, float width, COLORREF color,
+        DWRITE_TEXT_ALIGNMENT alignment = DWRITE_TEXT_ALIGNMENT_LEADING, BYTE alpha = 255)
+    {
+        if (rt == nullptr)
+            return;
+        CachedLayout* entry = GetLayout(style, text, width, alignment, false, 1, 1.f, UINT32_MAX);
+        if (entry == nullptr)
+            return;
+        DWRITE_LINE_METRICS line{};
+        UINT32 count{};
+        entry->layout->GetLineMetrics(&line, 1, &count);
+        const float cap_height = 0.7f * TEXT_STYLES[style].size;    // Segoe UI / Segoe UI Variable: 0.70 em
+        const float top = (count > 0) ? cy - (line.baseline - cap_height / 2.f) : cy - TEXT_STYLES[style].box / 2.f;
+        ApplyTextEffects(*entry, text, UINT32_MAX, CLR_INVALID, alpha);
+        rt->DrawTextLayout(D2D1::Point2F(x, top), entry->layout.Get(), Brush(color, alpha), D2D1_DRAW_TEXT_OPTIONS_NONE);
     }
 
     // Ranges of a layout drawn in other colours than the text's own: the unit (small_color) and the ▲ / ▼ marks (the
@@ -1722,6 +1773,8 @@ struct CDetailFlyout::Impl
 
     ID2D1SolidColorBrush* Brush(COLORREF color, BYTE alpha = 255)
     {
+        if (m_dim < 1.f)
+            alpha = static_cast<BYTE>(static_cast<float>(alpha) * m_dim);
         m_brush->SetColor(ToColor(color, alpha));
         return m_brush.Get();
     }
@@ -2280,10 +2333,10 @@ struct CDetailFlyout::Impl
         if (has_check)
         {
             Glyph(rt, GLYPH_CHECK, chip.left + 15.f, cy, RGB(0xFF, 0xFF, 0xFF));
-            Text(rt, TS_CHIP, text, chip.left + 24.f, cy - TEXT_STYLES[TS_CHIP].box / 2.f, width - 28.f, RGB(0xFF, 0xFF, 0xFF));
+            PillText(rt, TS_CHIP, text, chip.left + 24.f, cy, width - 28.f, RGB(0xFF, 0xFF, 0xFF));
         }
         else
-            Text(rt, TS_CHIP, text, chip.left, cy - TEXT_STYLES[TS_CHIP].box / 2.f, width, RGB(0xFF, 0xFF, 0xFF), DWRITE_TEXT_ALIGNMENT_CENTER);
+            PillText(rt, TS_CHIP, text, chip.left, cy, width, RGB(0xFF, 0xFF, 0xFF), DWRITE_TEXT_ALIGNMENT_CENTER);
     }
 
     /////////////////////////////////////////////////////////////////////////
@@ -2362,7 +2415,8 @@ struct CDetailFlyout::Impl
         //v1.3: a status pill ("● Normal") before the buttons
         COLORREF status_dot{};
         const std::wstring status = HeaderStatus(status_dot);
-        const float pill_w = status.empty() || m_narrow ? 0.f : NaturalWidth(TS_CHIP, status) + 28.f;
+        //Even padding (measured on the ink): 10 | dot 6 | 6 | text | 9 (+ the text's own side bearing)
+        const float pill_w = status.empty() || m_narrow ? 0.f : std::ceil(NaturalWidth(TS_CHIP, status)) + 31.f;
         const float text_w = gear_x - 8.f - (pill_w > 0.f ? pill_w + 10.f : 0.f) - text_x;
         if (pill_w > 0.f && rt != nullptr)
         {
@@ -2370,8 +2424,8 @@ struct CDetailFlyout::Impl
             const D2D1_RECT_F pill = D2D1::RectF(px, py, px + pill_w, py + ph);
             rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(pill.left + 0.5f, pill.top + 0.5f, pill.right - 0.5f, pill.bottom - 0.5f), ph / 2.f, ph / 2.f),
                 Brush(MixColor(m_pal.card_border, m_pal.primary, 0.12f)), 1.f);
-            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(px + 12.f, py + ph / 2.f), 3.f, 3.f), Brush(status_dot));
-            Text(rt, TS_CHIP, status, px + 20.f, py + (ph - TEXT_STYLES[TS_CHIP].box) / 2.f, pill_w - 26.f, m_pal.primary);
+            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(px + 13.f, py + ph / 2.f), 3.f, 3.f), Brush(status_dot));
+            PillText(rt, TS_CHIP, status, px + 22.f, py + ph / 2.f, pill_w - 30.f, m_pal.primary);
         }
         const TextBox title = Text(rt, TS_TITLE, m.title, text_x, y - 2.f, text_w, m.title_color, DWRITE_TEXT_ALIGNMENT_LEADING, false, 2);
         const float title_h = (std::max)(1, title.lines) * TEXT_STYLES[TS_TITLE].box;
@@ -2918,7 +2972,7 @@ struct CDetailFlyout::Impl
         switch (b.kind)
         {
         case BlockKind::Section: case BlockKind::Table: case BlockKind::Heat: case BlockKind::Chart:
-        case BlockKind::Composition: case BlockKind::Apps:
+        case BlockKind::Composition: case BlockKind::Apps: case BlockKind::List: case BlockKind::Spark: case BlockKind::Bars:
             return true;
         default:
             return false;
@@ -3034,6 +3088,10 @@ struct CDetailFlyout::Impl
         case BlockKind::Card: return CardBlock(rt, b, x, y, w, id);
         case BlockKind::Empty: return EmptyBlock(rt, b, x, y, w, id);
         case BlockKind::Apps: return AppsBlock(rt, b, x, y, w, id);
+        case BlockKind::List: return ListBlock(rt, b, x, y, w, id);
+        case BlockKind::Banner: return BannerBlock(rt, b, x, y, w, id);
+        case BlockKind::Spark: return SparkBlock(rt, b, x, y, w, id);
+        case BlockKind::Bars: return BarsBlock(rt, b, x, y, w, id);
         default:
         {
             y = CaptionLine(rt, b.caption, b.note, x, y, w, b.has_dot, b.dot);
@@ -3119,6 +3177,477 @@ struct CDetailFlyout::Impl
             }
         }
         return y + h;
+    }
+
+    /////////////////////////////////////////////////////////////////////////
+    // 1.0.5: interactive lists (the Bluetooth, Wi-Fi and Devices tabs). Buttons, switches and rows carry a command
+    // string run by RunCommand without closing the flyout; the next build shows the result.
+
+    COLORREF ToneColor(Tone tone) const
+    {
+        switch (tone)
+        {
+        case Tone::Accent: return m_pal.link;
+        case Tone::Success: return m_light ? RGB(0x05, 0x96, 0x69) : RGB(0x34, 0xD3, 0x99);
+        case Tone::Warn: return m_light ? RGB(0xB4, 0x53, 0x09) : RGB(0xFB, 0xBF, 0x24);
+        case Tone::Danger: return m_light ? RGB(0xDC, 0x26, 0x26) : RGB(0xF8, 0x71, 0x71);
+        case Tone::Muted: return m_pal.subtitle;
+        default: return m_pal.primary;
+        }
+    }
+    BYTE TintAlpha() const { return m_light ? 28 : 38; }    // a tinted pill / button / tile: ~12-15 % of its tone
+
+    float ButtonWidth(const ItemButton& b) { return std::ceil(NaturalWidth(TS_BUTTON, b.label)) + (b.glyph != 0 ? 42.f : 26.f); }
+    float PillWidth(const Pill& p) { return std::ceil(NaturalWidth(TS_CHIP, p.text)) + 18.f + ((p.glyph != 0 || p.battery >= 0) ? 20.f : 0.f); }
+
+    // A battery: 14 x 8 outline, a 1.5 px nub, filled to `level` (%)
+    void DrawBatteryIcon(ID2D1RenderTarget* rt, float x, float cy, int level, COLORREF color)
+    {
+        if (rt == nullptr)
+            return;
+        rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x + 0.5f, cy - 4.f, x + 13.5f, cy + 4.f), 2.f, 2.f), Brush(color), 1.f);
+        rt->FillRectangle(D2D1::RectF(x + 14.f, cy - 1.5f, x + 15.5f, cy + 1.5f), Brush(color));
+        const float fill = (std::max)(0.f, (std::min)(1.f, static_cast<float>(level) / 100.f));
+        if (fill > 0.f)
+            rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x + 2.f, cy - 2.f, x + 2.f + 9.f * fill, cy + 2.f), 0.8f, 0.8f), Brush(color));
+    }
+
+    void DrawPill(ID2D1RenderTarget* rt, const Pill& p, float x, float cy)
+    {
+        if (rt == nullptr)
+            return;
+        const float w = PillWidth(p), h = 20.f;
+        const COLORREF color = ToneColor(p.tone);
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, cy - h / 2.f, x + w, cy + h / 2.f), h / 2.f, h / 2.f), Brush(color, TintAlpha()));
+        float tx = x + 9.f;
+        if (p.battery >= 0)
+        {
+            DrawBatteryIcon(rt, tx, cy, p.battery, color);
+            tx += 20.f;
+        }
+        else if (p.glyph != 0)
+        {
+            Glyph(rt, p.glyph, tx + 7.f, cy, color);
+            tx += 20.f;
+        }
+        PillText(rt, TS_CHIP, p.text, tx, cy, x + w - tx, color);
+    }
+
+    void DrawItemButton(ID2D1RenderTarget* rt, const ItemButton& b, const D2D1_RECT_F& r, const std::wstring& hot_id)
+    {
+        if (b.enabled && !b.command.empty())
+        {
+            Hot& hot = AddHot(HotKind::Command, r, true, hot_id);
+            hot.command = b.command;
+            hot.name = b.label;
+        }
+        if (rt == nullptr)
+            return;
+        const bool hover = b.enabled && IsHover(hot_id);
+        const BYTE alpha = b.enabled ? 255 : 110;
+        const float cy = (r.top + r.bottom) / 2.f;
+        const D2D1_ROUNDED_RECT shape = D2D1::RoundedRect(r, 8.f, 8.f);
+        COLORREF text = m_pal.primary;
+        switch (b.style)
+        {
+        case ItemButton::Style::Primary:
+            text = ToneColor(b.tone);
+            rt->FillRoundedRectangle(shape, Brush(text, static_cast<BYTE>((hover ? TintAlpha() + 22 : TintAlpha()) * alpha / 255)));
+            break;
+        case ItemButton::Style::Secondary:
+            rt->FillRoundedRectangle(shape, Brush(m_pal.overlay, static_cast<BYTE>((std::min)(255, m_pal.seg_alpha + (hover ? 12 : 0)) * alpha / 255)));
+            rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(r.left + 0.5f, r.top + 0.5f, r.right - 0.5f, r.bottom - 0.5f), 7.5f, 7.5f),
+                Brush(m_pal.overlay, static_cast<BYTE>((std::min)(255, m_pal.line_alpha + 14) * alpha / 255)), 1.f);
+            break;
+        default:
+            text = m_pal.subtitle;
+            if (hover)
+                rt->FillRoundedRectangle(shape, Brush(m_pal.overlay, m_pal.hover_alpha));
+            break;
+        }
+        if (b.glyph != 0)
+        {
+            Glyph(rt, b.glyph, r.left + 19.f, cy, text, false, alpha);
+            PillText(rt, TS_BUTTON, b.label, r.left + 30.f, cy, r.right - r.left - 40.f, text, DWRITE_TEXT_ALIGNMENT_LEADING, alpha);
+        }
+        else
+            PillText(rt, TS_BUTTON, b.label, r.left, cy, r.right - r.left, text, DWRITE_TEXT_ALIGNMENT_CENTER, alpha);
+        if (IsFocus(hot_id))
+            FocusRing(rt, r, 8.f);
+    }
+
+    void DrawTile(ID2D1RenderTarget* rt, wchar_t glyph, Tone tone, float x, float y, float size)
+    {
+        if (rt == nullptr)
+            return;
+        const D2D1_RECT_F r = D2D1::RectF(x, y, x + size, y + size);
+        COLORREF fg = m_pal.primary;
+        if (tone == Tone::Neutral)
+        {
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, 8.f, 8.f), Brush(m_pal.overlay, m_pal.seg_alpha));
+            rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(r.left + 0.5f, r.top + 0.5f, r.right - 0.5f, r.bottom - 0.5f), 7.5f, 7.5f),
+                Brush(m_pal.overlay, m_pal.line_alpha), 1.f);
+        }
+        else
+        {
+            fg = ToneColor(tone);
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, 8.f, 8.f), Brush(fg, TintAlpha()));
+        }
+        Glyph(rt, glyph, x + size / 2.f, y + size / 2.f, fg, size >= 34.f);
+    }
+
+    void DrawSwitch(ID2D1RenderTarget* rt, const D2D1_RECT_F& r, bool on, bool enabled, const std::wstring& hot_id)
+    {
+        if (rt == nullptr)
+            return;
+        const BYTE alpha = enabled ? 255 : 110;
+        const float h = r.bottom - r.top, cy = (r.top + r.bottom) / 2.f;
+        const bool hover = enabled && IsHover(hot_id);
+        if (on)
+        {
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, h / 2.f, h / 2.f), Brush(hover ? MixColor(m_pal.link, m_pal.primary, 0.12f) : m_pal.link, alpha));
+            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(r.right - h / 2.f, cy), h / 2.f - 4.f, h / 2.f - 4.f), Brush(RGB(0xFF, 0xFF, 0xFF), alpha));
+        }
+        else
+        {
+            if (hover)
+                rt->FillRoundedRectangle(D2D1::RoundedRect(r, h / 2.f, h / 2.f), Brush(m_pal.overlay, m_pal.hover_alpha));
+            rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(r.left + 0.75f, r.top + 0.75f, r.right - 0.75f, r.bottom - 0.75f), h / 2.f - 0.75f, h / 2.f - 0.75f),
+                Brush(m_pal.subtitle, alpha), 1.5f);
+            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(r.left + h / 2.f, cy), h / 2.f - 5.f, h / 2.f - 5.f), Brush(m_pal.subtitle, alpha));
+        }
+        if (IsFocus(hot_id))
+            FocusRing(rt, D2D1::RectF(r.left - 2.f, r.top - 2.f, r.right + 2.f, r.bottom + 2.f), h / 2.f + 2.f);
+    }
+
+    float ItemHeight(const ListItem& it) const
+    {
+        const float text_h = it.detail.empty() ? 20.f : 36.f;
+        const bool link_row = it.glyph == 0 && it.detail.empty() && !it.command.empty();
+        return (std::max)(it.glyph != 0 ? it.tile : 0.f, text_h) + (link_row ? 12.f : 20.f);
+    }
+
+    // One row of a list: [tile] title / detail ... pills [right] status [buttons] [label switch]. Returns the y under it.
+    float ItemAt(ID2D1RenderTarget* rt, const ListItem& it, float x, float y, float w, const std::wstring& id, bool separator)
+    {
+        const float h = ItemHeight(it);
+        const float cy = y + h / 2.f;
+        const float saved_dim = m_dim;
+        if (it.dim)
+            m_dim = 0.55f;
+        //The row itself first: its buttons are added later and win the hit test
+        {
+            Hot& row = AddHot(it.command.empty() ? HotKind::Copy : HotKind::Command, D2D1::RectF(x - 4.f, y, x + w + 4.f, y + h), true, id);
+            row.command = it.command;
+            row.name = it.title;
+            row.value = it.detail;
+            row.copy_value = it.copy.empty() ? it.title : it.copy;
+            row.copy_row = row.copy_value;
+        }
+        if (rt != nullptr)
+        {
+            if (separator)
+                rt->FillRectangle(D2D1::RectF(x, y, x + w, y + 1.f), Brush(m_pal.overlay, m_pal.line_alpha));
+            if (it.selected || (!it.command.empty() && IsHover(id)))
+                rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x - 6.f, y + 3.f, x + w + 6.f, y + h - 3.f), 8.f, 8.f),
+                    Brush(m_pal.overlay, it.selected ? m_pal.hover_alpha : static_cast<BYTE>(m_pal.hover_alpha / 2)));
+            if (IsFocus(id))
+                FocusRing(rt, D2D1::RectF(x - 6.f, y + 3.f, x + w + 6.f, y + h - 3.f), 8.f);
+        }
+        float right = x + w;
+        if (it.has_switch)
+        {
+            const D2D1_RECT_F sw = D2D1::RectF(right - 40.f, cy - 10.f, right, cy + 10.f);
+            const std::wstring sw_id = id + L":sw";
+            if (it.switch_enabled && !it.switch_command.empty())
+            {
+                Hot& hot = AddHot(HotKind::Command, D2D1::RectF(sw.left - 4.f, sw.top - 4.f, sw.right + 4.f, sw.bottom + 4.f), true, sw_id);
+                hot.command = it.switch_command;
+                hot.name = it.title;
+                hot.value = it.switch_label;
+            }
+            DrawSwitch(rt, sw, it.switch_on, it.switch_enabled, sw_id);
+            right = sw.left - 10.f;
+            if (!it.switch_label.empty())
+            {
+                const float lw = std::ceil(NaturalWidth(TS_CARD_TITLE, it.switch_label)) + 1.f;
+                PillText(rt, TS_CARD_TITLE, it.switch_label, right - lw, cy, lw, m_pal.primary);
+                right -= lw + 14.f;
+            }
+        }
+        for (size_t i = it.buttons.size(); i-- > 0;)
+        {
+            const ItemButton& b = it.buttons[i];
+            const float bw = ButtonWidth(b);
+            DrawItemButton(rt, b, D2D1::RectF(right - bw, cy - 14.f, right, cy + 14.f), id + L":b" + std::to_wstring(i));
+            right -= bw + 8.f;
+        }
+        if (!it.buttons.empty())
+            right -= 4.f;
+        if (!it.status.empty())
+        {
+            const float sw = std::ceil(NaturalWidth(TS_SUBTITLE, it.status)) + 1.f;
+            Text(rt, TS_SUBTITLE, it.status, right - sw, cy - TEXT_STYLES[TS_SUBTITLE].box / 2.f, sw, m_pal.subtitle);
+            right -= sw + 12.f;
+        }
+        if (!it.right.empty() || !it.right_sub.empty())
+        {
+            const float rw = (std::max)(std::ceil(NaturalWidth(TS_CARD_TITLE, it.right)), std::ceil(NaturalWidth(TS_SMALL, it.right_sub))) + 1.f;
+            const COLORREF rc = it.right_tone == Tone::Neutral ? m_pal.primary : ToneColor(it.right_tone);
+            if (it.right_sub.empty())
+                Text(rt, TS_CARD_TITLE, it.right, right - rw, cy - 10.f, rw, rc, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            else
+            {
+                Text(rt, TS_CARD_TITLE, it.right, right - rw, cy - 18.f, rw, rc, DWRITE_TEXT_ALIGNMENT_TRAILING);
+                Text(rt, TS_SMALL, it.right_sub, right - rw, cy + 2.f, rw, m_pal.caps, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            }
+            right -= rw + 12.f;
+        }
+        for (size_t i = it.pills.size(); i-- > 0;)
+        {
+            const float pw = PillWidth(it.pills[i]);
+            DrawPill(rt, it.pills[i], right - pw, cy);
+            right -= pw + 8.f;
+        }
+        float tx = x;
+        if (it.glyph != 0)
+        {
+            DrawTile(rt, it.glyph, it.glyph_tone, x, cy - it.tile / 2.f, it.tile);
+            tx += it.tile + 12.f;
+        }
+        const float tw = (std::max)(40.f, right - 4.f - tx);
+        const bool link_row = it.glyph == 0 && it.detail.empty() && !it.command.empty();    // "Show all 12": a link
+        if (link_row)
+            Text(rt, TS_LINK, it.title, tx, cy - 10.f, tw, m_pal.link);
+        else if (it.detail.empty())
+            Text(rt, TS_CARD_TITLE, it.title, tx, cy - 10.f, tw, m_pal.primary);
+        else
+        {
+            Text(rt, TS_CARD_TITLE, it.title, tx, cy - 18.f, tw, m_pal.primary);
+            Text(rt, TS_SUBTITLE, it.detail, tx, cy + 2.f, tw, m_pal.subtitle);
+        }
+        m_dim = saved_dim;
+        return y + h;
+    }
+
+    // A small "busy" mark: eight dots round a 6 px circle, brightest at the top
+    void DrawSpinner(ID2D1RenderTarget* rt, float cx, float cy, COLORREF color)
+    {
+        if (rt == nullptr)
+            return;
+        const int phase = m_test_render ? 0 : static_cast<int>((::GetTickCount64() / 125) % 8);
+        for (int i = 0; i < 8; i++)
+        {
+            const float a = static_cast<float>(i) * 3.14159265f / 4.f;
+            const int age = (i - phase + 8) % 8;
+            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx + 6.f * std::sin(a), cy - 6.f * std::cos(a)), 1.4f, 1.4f),
+                Brush(color, static_cast<BYTE>(255 - age * 26)));
+        }
+    }
+
+    // Caption line with a header button (List) or a small text switch (Spark / Bars) on its right. Returns the y under it.
+    float HeaderLine(ID2D1RenderTarget* rt, const Block& b, float x, float y, float w, const std::wstring& id)
+    {
+        float room = w;
+        if (!b.header_button.label.empty())
+        {
+            const float bw = ButtonWidth(b.header_button);
+            DrawItemButton(rt, b.header_button, D2D1::RectF(x + w - bw, y - 4.f, x + w, y + 24.f), id + L":hb");
+            room -= bw + 12.f;
+        }
+        if (!b.switch_labels.empty())
+        {
+            float sx = x + w;
+            for (size_t i = b.switch_labels.size(); i-- > 0;)
+            {
+                const bool on = static_cast<int>(i) == b.switch_index;
+                const TextStyle style = on ? TS_CARD_TITLE : TS_SUBTITLE;
+                const float lw = std::ceil(NaturalWidth(style, b.switch_labels[i])) + 1.f;
+                const D2D1_RECT_F r = D2D1::RectF(sx - lw - 6.f, y - 2.f, sx + 6.f, y + 22.f);
+                const std::wstring sid = id + L":s" + std::to_wstring(i);
+                if (!on && i < b.switch_commands.size() && !b.switch_commands[i].empty())
+                {
+                    Hot& hot = AddHot(HotKind::Command, r, true, sid);
+                    hot.command = b.switch_commands[i];
+                    hot.name = b.switch_labels[i];
+                }
+                if (rt != nullptr && IsHover(sid))
+                    rt->FillRoundedRectangle(D2D1::RoundedRect(r, 6.f, 6.f), Brush(m_pal.overlay, m_pal.hover_alpha));
+                PillText(rt, style, b.switch_labels[i], sx - lw, y + 10.f, lw, on ? m_pal.primary : m_pal.subtitle);
+                sx -= lw + 12.f;
+            }
+            room = sx - x - 4.f;
+        }
+        float cx = x;
+        if (b.busy)
+        {
+            DrawSpinner(rt, x + 7.f, y + 10.f, m_pal.link);
+            cx += 20.f;
+            room -= 20.f;
+        }
+        if (b.caption.empty() && b.note.empty())
+            return (b.header_button.label.empty() && b.switch_labels.empty()) ? y : y + 28.f;
+        return CaptionLine(rt, b.caption, b.note, cx, y, (std::max)(40.f, room));
+    }
+
+    float Footnote(ID2D1RenderTarget* rt, const std::wstring& text, float x, float y, float w)
+    {
+        if (text.empty())
+            return y;
+        const TextBox box = Text(rt, TS_SMALL, text, x, y + 8.f, w, m_pal.caps, DWRITE_TEXT_ALIGNMENT_LEADING, false, 4);
+        return y + 8.f + box.height;
+    }
+
+    float ListBlock(ID2D1RenderTarget* rt, const Block& b, float x, float y, float w, const std::wstring& id)
+    {
+        const bool has_header = !b.caption.empty() || !b.note.empty() || !b.header_button.label.empty();
+        y = HeaderLine(rt, b, x, y, w, id);
+        for (size_t i = 0; i < b.items.size(); i++)
+        {
+            const std::wstring item_id = b.items[i].id.empty() ? id + L":i" + std::to_wstring(i) : b.items[i].id;
+            y = ItemAt(rt, b.items[i], x, y, w, item_id, has_header || i > 0);
+        }
+        return Footnote(rt, b.footnote, x, y, w);
+    }
+
+    float BannerBlock(ID2D1RenderTarget* rt, const Block& b, float x, float y, float w, const std::wstring& id)
+    {
+        if (b.items.empty())
+            return y;
+        const ListItem& it = b.items.front();
+        const float h = ItemHeight(it);
+        const COLORREF tone = ToneColor(b.tone);
+        if (rt != nullptr)
+        {
+            const D2D1_RECT_F r = D2D1::RectF(x, y, x + w, y + h);
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, CARD_RADIUS, CARD_RADIUS), Brush(m_pal.card));
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, CARD_RADIUS, CARD_RADIUS), Brush(tone, m_light ? 18 : 22));
+            rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(r.left + 0.5f, r.top + 0.5f, r.right - 0.5f, r.bottom - 0.5f), CARD_RADIUS - 0.5f, CARD_RADIUS - 0.5f),
+                Brush(tone, 90), 1.f);
+        }
+        ItemAt(rt, it, x + SECTION_PAD_X, y, w - 2.f * SECTION_PAD_X, it.id.empty() ? id + L":i0" : it.id, false);
+        return y + h;
+    }
+
+    // A line chart of b.spark (0..1) with its area, an optional dashed threshold, axis labels and a row of stats
+    float SparkBlock(ID2D1RenderTarget* rt, const Block& b, float x, float y, float w, const std::wstring& id)
+    {
+        y = HeaderLine(rt, b, x, y, w, id);
+        constexpr float PLOT_H = 72.f;
+        const D2D1_RECT_F plot = D2D1::RectF(x, y, x + w, y + PLOT_H);
+        const COLORREF color = ToneColor(b.spark_tone);
+        if (rt != nullptr)
+        {
+            rt->FillRectangle(D2D1::RectF(plot.left, plot.bottom - 1.f, plot.right, plot.bottom), Brush(m_pal.overlay, m_pal.line_alpha));
+            const size_t n = b.spark.size();
+            if (n >= 1 && m_factory)
+            {
+                const float step = n > 1 ? w / static_cast<float>(n - 1) : 0.f;
+                auto pt = [&](size_t i) { return D2D1::Point2F(plot.left + step * static_cast<float>(i), plot.bottom - (std::min)(1.f, b.spark[i]) * (PLOT_H - 2.f)); };
+                ComPtr<ID2D1PathGeometry> fill{}, line{};
+                ComPtr<ID2D1GeometrySink> fs{}, ls{};
+                if (SUCCEEDED(m_factory->CreatePathGeometry(&fill)) && SUCCEEDED(fill->Open(&fs)) && SUCCEEDED(m_factory->CreatePathGeometry(&line)) && SUCCEEDED(line->Open(&ls)))
+                {
+                    size_t i = 0;
+                    while (i < n)
+                    {
+                        if (b.spark[i] < 0.f) { i++; continue; }
+                        size_t end = i;
+                        while (end < n && b.spark[end] >= 0.f)
+                            end++;
+                        const D2D1_POINT_2F start = pt(i);
+                        fs->BeginFigure(D2D1::Point2F(start.x, plot.bottom), D2D1_FIGURE_BEGIN_FILLED);
+                        fs->AddLine(start);
+                        ls->BeginFigure(start, D2D1_FIGURE_BEGIN_HOLLOW);
+                        for (size_t k = i + 1; k < end; k++)
+                        {
+                            fs->AddLine(pt(k));
+                            ls->AddLine(pt(k));
+                        }
+                        if (end - i == 1)
+                        {
+                            fs->AddLine(D2D1::Point2F(start.x + 2.f, start.y));
+                            ls->AddLine(D2D1::Point2F(start.x + 2.f, start.y));
+                        }
+                        fs->AddLine(D2D1::Point2F(end - i == 1 ? start.x + 2.f : pt(end - 1).x, plot.bottom));
+                        fs->EndFigure(D2D1_FIGURE_END_CLOSED);
+                        ls->EndFigure(D2D1_FIGURE_END_OPEN);
+                        i = end;
+                    }
+                    if (SUCCEEDED(fs->Close()) && SUCCEEDED(ls->Close()))
+                    {
+                        rt->FillGeometry(fill.Get(), Brush(color, m_light ? 30 : 34));
+                        rt->DrawGeometry(line.Get(), Brush(color), 2.f, m_round_stroke.Get());
+                    }
+                }
+            }
+            //The threshold over the area, so it shows across gaps too
+            if (b.threshold >= 0.f)
+            {
+                const float ty = plot.bottom - b.threshold * PLOT_H;
+                for (float dx = plot.left; dx < plot.right; dx += 7.f)
+                    rt->FillRectangle(D2D1::RectF(dx, ty - 0.5f, (std::min)(plot.right, dx + 3.f), ty + 0.5f), Brush(ToneColor(Tone::Danger), 170));
+            }
+        }
+        y = plot.bottom + 4.f;
+        const float third = w / 3.f;
+        Text(rt, TS_SMALL, b.spark_axis[0], x, y, third, m_pal.caps);
+        Text(rt, TS_SMALL, b.spark_axis[1], x + third, y, third, b.axis_mid_tone == Tone::Muted ? m_pal.caps : ToneColor(b.axis_mid_tone), DWRITE_TEXT_ALIGNMENT_CENTER);
+        Text(rt, TS_SMALL, b.spark_axis[2], x + 2.f * third, y, third, m_pal.caps, DWRITE_TEXT_ALIGNMENT_TRAILING);
+        y += TEXT_STYLES[TS_SMALL].box + 8.f;
+        if (!b.stats.empty())
+        {
+            const float col_w = (w - 12.f * static_cast<float>(b.stats.size() - 1)) / static_cast<float>(b.stats.size());
+            for (size_t i = 0; i < b.stats.size(); i++)
+            {
+                const float sx = x + static_cast<float>(i) * (col_w + 12.f);
+                const SparkStat& s = b.stats[i];
+                Text(rt, TS_SUBTITLE, s.key, sx, y, col_w, m_pal.subtitle);
+                Text(rt, TS_CARD_TITLE, s.value, sx, y + 17.f, col_w, s.tone == Tone::Neutral ? m_pal.primary : ToneColor(s.tone));
+                Hot& hot = AddHot(HotKind::Copy, D2D1::RectF(sx, y, sx + col_w, y + 37.f), true, id + L":st" + std::to_wstring(i));
+                hot.name = s.key;
+                hot.value = s.value;
+                hot.copy_value = s.value;
+                hot.copy_row = s.key + L": " + s.value;
+            }
+            y += 37.f;
+        }
+        return Footnote(rt, b.footnote, x, y, w);
+    }
+
+    // Column bars (Wi-Fi channels): one per entry, the highlighted one in the accent colour, labels under them
+    float BarsBlock(ID2D1RenderTarget* rt, const Block& b, float x, float y, float w, const std::wstring& id)
+    {
+        y = HeaderLine(rt, b, x, y, w, id);
+        constexpr float PLOT_H = 72.f;
+        const size_t n = b.column_bars.size();
+        if (n > 0)
+        {
+            const float col = w / static_cast<float>(n);
+            const float bar_w = (std::min)(14.f, col - 6.f);
+            for (size_t i = 0; i < n; i++)
+            {
+                const ColumnBar& c = b.column_bars[i];
+                const float cx = x + col * (static_cast<float>(i) + 0.5f);
+                const float bh = (std::max)(3.f, (std::min)(1.f, c.value) * PLOT_H);
+                const D2D1_RECT_F bar = D2D1::RectF(cx - bar_w / 2.f, y + PLOT_H - bh, cx + bar_w / 2.f, y + PLOT_H);
+                if (rt != nullptr)
+                    rt->FillRoundedRectangle(D2D1::RoundedRect(bar, 3.f, 3.f),
+                        c.highlight ? Brush(m_pal.link) : Brush(m_pal.subtitle, c.value > 0.f ? static_cast<BYTE>(120) : static_cast<BYTE>(45)));
+                Text(rt, c.highlight ? TS_CHIP : TS_SMALL, c.label, cx - col / 2.f, y + PLOT_H + 3.f, col, c.highlight ? m_pal.link : m_pal.caps, DWRITE_TEXT_ALIGNMENT_CENTER);
+                if (!c.tip.empty())
+                {
+                    Hot& hot = AddHot(HotKind::Bar, D2D1::RectF(cx - col / 2.f, y, cx + col / 2.f, y + PLOT_H + 20.f), true, id + L":c" + std::to_wstring(i));
+                    hot.name = c.label;
+                    hot.tip = c.tip;
+                    hot.copy_value = c.tip;
+                    hot.copy_row = c.tip;
+                    hot.focusable = false;
+                }
+            }
+            y += PLOT_H + 3.f + TEXT_STYLES[TS_SMALL].box;
+        }
+        return Footnote(rt, b.footnote, x, y, w);
     }
 
     // One key / value row (or a hint / a skeleton). Returns the y under it.
@@ -4241,6 +4770,7 @@ struct CDetailFlyout::Impl
             case HotKind::Report:
             case HotKind::Toggle:
             case HotKind::Action: item.control_type = UIA_ButtonControlTypeId; break;
+            case HotKind::Command: item.control_type = UIA_ButtonControlTypeId; break;
             case HotKind::Menu: item.control_type = UIA_MenuItemControlTypeId; break;
             case HotKind::Copy: item.control_type = UIA_ListItemControlTypeId; break;
             default: break;
@@ -4527,6 +5057,7 @@ struct CDetailFlyout::Impl
         }
         case HotKind::Menu: RunMenu(hot.index); break;
         case HotKind::Action: ActivateAction(hot.action); break;
+        case HotKind::Command: RunCommand(hot.command); break;
         default: break;
         }
     }
@@ -4571,6 +5102,7 @@ struct CDetailFlyout::Impl
     void ActivateLink()
     {
         const LinkAction action = m_model.link_action;
+        const std::wstring uri = m_model.link_uri;
         Hide(false);
         switch (action)
         {
@@ -4582,6 +5114,10 @@ struct CDetailFlyout::Impl
             break;
         case LINK_NETWORK_SETTINGS:
             ::ShellExecuteW(nullptr, L"open", L"ms-settings:network-status", nullptr, nullptr, SW_SHOWNORMAL);
+            break;
+        case LINK_URI:
+            if (!uri.empty())
+                ::ShellExecuteW(nullptr, L"open", uri.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             break;
         case LINK_TRAFFIC_HISTORY:
             if (theApp.m_pMainWnd != nullptr)
@@ -4808,6 +5344,7 @@ struct CDetailFlyout::Impl
         {
             m_open = false;
             CDetailData::Instance().SetFlyoutOpen(m_device, false);
+            SyncWireless(0);
         }
         if (m_uia != nullptr)
         {

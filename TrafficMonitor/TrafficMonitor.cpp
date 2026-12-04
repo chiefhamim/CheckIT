@@ -108,6 +108,9 @@ void CTrafficMonitorApp::LoadConfig()
     ini.GetStringList(L"general", L"connections_hide", connections_hide, std::vector<std::wstring>{});
     m_general_data.connections_hide.FromVector(connections_hide);
     m_general_data.track_app_usage = ini.GetBool(L"network", L"track_app_usage", true);
+    m_general_data.wireless_bluetooth = ini.GetBool(L"wireless", L"bluetooth", true);
+    m_general_data.wireless_wifi = ini.GetBool(L"wireless", L"wifi", true);
+    m_general_data.wireless_lan = ini.GetBool(L"wireless", L"lan_devices", true);
 
     //Windows10颜色模式设置
     bool is_windows10_light_theme = CWindowsSettingHelper::IsWindows10LightTheme();
@@ -436,6 +439,9 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"general", L"hardware_monitor_item", m_general_data.hardware_monitor_item);
     ini.WriteStringList(L"general", L"connections_hide", m_general_data.connections_hide.ToVector());
     ini.WriteBool(L"network", L"track_app_usage", m_general_data.track_app_usage);
+    ini.WriteBool(L"wireless", L"bluetooth", m_general_data.wireless_bluetooth);
+    ini.WriteBool(L"wireless", L"wifi", m_general_data.wireless_wifi);
+    ini.WriteBool(L"wireless", L"lan_devices", m_general_data.wireless_lan);
 
     //主窗口设置
     ini.WriteInt(L"config", L"transparency", m_cfg_data.m_transparency);
@@ -1744,8 +1750,9 @@ void CTrafficMonitorApp::SetThemeColor(COLORREF color)
 }
 
 // CheckIT's own documents are local files (no network): docs\<name> next to the exe, or in the source tree above
-// Bin\x64\Release. Opened with the app associated with .md, otherwise with Notepad.
-static void OpenLocalDocument(const std::wstring& module_dir, const wchar_t* relative_path)
+// Bin\x64\Release. Opened with the app associated with the file type (.html: the default browser), otherwise with
+// Notepad. Returns false when the file is not found; report_missing then also says so in a message box.
+static bool OpenLocalDocument(const std::wstring& module_dir, const wchar_t* relative_path, bool report_missing = true)
 {
     std::wstring dir = module_dir;
     for (int up = 0; up <= 4; up++)
@@ -1757,27 +1764,37 @@ static void OpenLocalDocument(const std::wstring& module_dir, const wchar_t* rel
         {
             if (reinterpret_cast<INT_PTR>(ShellExecuteW(NULL, L"open", path.c_str(), NULL, NULL, SW_SHOW)) <= 32)
                 ShellExecuteW(NULL, L"open", L"notepad.exe", (L"\"" + path + L"\"").c_str(), NULL, SW_SHOW);
-            return;
+            return true;
         }
         const size_t slash = dir.find_last_of(L"\\/");
         if (slash == std::wstring::npos)
             break;
         dir.erase(slash);
     }
+    if (!report_missing)
+        return false;
     CString info = CCommon::LoadText(L"TXT_HELP_NOT_FOUND");
     info.Replace(L"<%file%>", relative_path);
     CheckitAfxMessageBox(info, MB_ICONINFORMATION | MB_OK);
+    return false;
+}
+
+// The illustrated guide (docs\guide\index.html, offline, in the browser); the plain reference when it is missing
+static void OpenGuide(const std::wstring& module_dir)
+{
+    if (!OpenLocalDocument(module_dir, L"docs\\guide\\index.html", false))
+        OpenLocalDocument(module_dir, L"docs\\USER_GUIDE.md");
 }
 
 void CTrafficMonitorApp::OnHelp()
 {
-    OpenLocalDocument(m_module_dir, L"docs\\USER_GUIDE.md");
+    OpenGuide(m_module_dir);
 }
 
 
 void CTrafficMonitorApp::OnFrequentyAskedQuestions()
 {
-    OpenLocalDocument(m_module_dir, L"docs\\USER_GUIDE.md");
+    OpenGuide(m_module_dir);
 }
 
 

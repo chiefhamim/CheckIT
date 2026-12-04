@@ -55,6 +55,20 @@
                 <tk:SettingsCard x:Name="RowNetScale" Header="Current full scale: automatic (link speed)">
                     <Button x:Name="OpenRingsButton" Content="Change in Readings" Click="OpenRings_Click" />
                 </tk:SettingsCard>
+
+                <TextBlock x:Name="HdrWireless" Text="Wireless &amp; devices" Style="{StaticResource SectionHeaderStyle}" />
+                <tk:SettingsCard x:Name="RowWlBluetooth" Header="Bluetooth tab"
+                                 Description="In the mainboard pop-up: your Bluetooth devices, their batteries and battery history. Off: the tab is hidden and CheckIT does not read Bluetooth.">
+                    <c:RowToggle x:Name="WlBluetoothToggle" Toggled="Wireless_Toggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowWlWifi" Header="Wi-Fi tab"
+                                 Description="In the network pop-up: the Wi-Fi you are on, its signal, and the networks nearby. Read only after you first open the tab.">
+                    <c:RowToggle x:Name="WlWifiToggle" Toggled="Wireless_Toggled" />
+                </tk:SettingsCard>
+                <tk:SettingsCard x:Name="RowWlLan" Header="Devices tab"
+                                 Description="In the network pop-up: the devices on your network and your mobile hotspot. Read only after you first open the tab.">
+                    <c:RowToggle x:Name="WlLanToggle" Toggled="Wireless_Toggled" />
+                </tk:SettingsCard>
             </StackPanel>
         </ScrollViewer>
 

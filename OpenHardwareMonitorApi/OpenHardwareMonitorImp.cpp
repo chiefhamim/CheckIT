@@ -928,12 +928,34 @@ namespace OpenHardwareMonitorApi
         return temperature > 0;
     }
 
+    // One GPU of a vendor: its values replace the vendor's when it has more video memory than the GPUs read before
+    // (LHM lists GPUs in no fixed order). Memory: "GPU Memory Total" (NVIDIA / AMD), else the D3D dedicated memory.
+    void COpenHardwareMonitor::ReadGpu(IHardware^ hardware, float& best_memory, float& temperature, float& usage)
+    {
+        float memory = 0.f;
+        for (int i = 0; i < hardware->Sensors->Length; i++)
+        {
+            ISensor^ sensor = hardware->Sensors[i];
+            if (sensor->SensorType != SensorType::SmallData)
+                continue;
+            float value{};
+            if ((sensor->Name == L"GPU Memory Total" || sensor->Name == L"D3D Dedicated Memory Total") && GetSensorValue(sensor, value) && value > memory)
+                memory = value;
+        }
+        if (memory <= best_memory)
+            return;
+        best_memory = memory;
+        float t = -1.f, u = -1.f;
+        temperature = GetHardwareTemperature(hardware, t) ? t : -1.f;
+        usage = GetGpuUsage(hardware, u) ? u : -1.f;
+    }
+
     bool COpenHardwareMonitor::GetGpuUsage(IHardware^ hardware, float& gpu_usage)
     {
         //Task Manager's GPU %: the busiest engine of the GPU ("D3D 3D", "D3D Copy", "D3D Video Decode"..., from the D3DKMT
         //engine running times). The driver's own "GPU Core" load (NVAPI, a whole number) is the fallback: it reads 1-2 points
         //lower than Task Manager under load and misses video/copy engine work.
-        bool have_d3d = false, have_core = false;
+        bool have_d3d = false, have_core = false, have_other = false;
         float d3d_max = 0, core = 0, other_max = 0;
         for (int i = 0; i < hardware->Sensors->Length; i++)
         {
@@ -958,10 +980,13 @@ namespace OpenHardwareMonitorApi
             //Last resort: any other load except the ones that are not GPU activity (bus, memory, power, fans)
             else if (name->IndexOf(L"Bus") < 0 && name->IndexOf(L"Memory") < 0 && name->IndexOf(L"Power") < 0 && name->IndexOf(L"Fan") < 0)
             {
+                have_other = true;
                 if (value > other_max)
                     other_max = value;
             }
         }
+        if (!have_d3d && !have_core && !have_other)
+            return false;       //no load sensor at all: unknown, not 0 %
         gpu_usage = have_d3d ? d3d_max : (have_core ? core : other_max);
         if (gpu_usage > 100.f)
             gpu_usage = 100.f;
@@ -1125,6 +1150,9 @@ namespace OpenHardwareMonitorApi
             ResolveWatchedSensors();
             if (!m_watch_ids.empty() || m_watch_kinds != 0)
                 ReadWatchedSensors();
+            //Per vendor the GPU with the most video memory: the discrete card, not the integrated one of the CPU (a
+            //Ryzen 7000/9000 with a Radeon card has two AMD GPUs; the first listed, often the idle iGPU, read 0 %)
+            float gpu_memory[3]{ -1.f, -1.f, -1.f };
             for (int i = 0; i < computer->Hardware->Count; i++)
             {
                 //The per-value outputs only come from the hardware groups the application enabled: a group that is
@@ -1147,22 +1175,13 @@ namespace OpenHardwareMonitorApi
                         GetCpuUsage(computer->Hardware[i], m_cpu_usage);
                     break;
                 case HardwareType::GpuNvidia:
-                    if (m_gpu_nvidia_temperature < 0)
-                        GetHardwareTemperature(computer->Hardware[i], m_gpu_nvidia_temperature);
-                    if (m_gpu_nvidia_usage < 0)
-                        GetGpuUsage(computer->Hardware[i], m_gpu_nvidia_usage);
+                    ReadGpu(computer->Hardware[i], gpu_memory[0], m_gpu_nvidia_temperature, m_gpu_nvidia_usage);
                     break;
                 case HardwareType::GpuAmd:
-                    if (m_gpu_ati_temperature < 0)
-                        GetHardwareTemperature(computer->Hardware[i], m_gpu_ati_temperature);
-                    if (m_gpu_ati_usage < 0)
-                        GetGpuUsage(computer->Hardware[i], m_gpu_ati_usage);
+                    ReadGpu(computer->Hardware[i], gpu_memory[1], m_gpu_ati_temperature, m_gpu_ati_usage);
                     break;
                 case HardwareType::GpuIntel:
-                    if (m_gpu_intel_temperature < 0)
-                        GetHardwareTemperature(computer->Hardware[i], m_gpu_intel_temperature);
-                    if (m_gpu_intel_usage < 0)
-                        GetGpuUsage(computer->Hardware[i], m_gpu_intel_usage);
+                    ReadGpu(computer->Hardware[i], gpu_memory[2], m_gpu_intel_temperature, m_gpu_intel_usage);
                     break;
                 case HardwareType::Storage:
                 {

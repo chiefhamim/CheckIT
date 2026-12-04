@@ -1,7 +1,8 @@
 ﻿#pragma once
 // DeviceBattery.h: the battery level of Bluetooth devices (mice, keyboards, headsets, controllers), as Windows shows it
 // in Settings > Bluetooth & devices. Read from the device property DEVPKEY_Bluetooth_Battery on a background thread
-// once a minute (enumerating every device node takes 50-300 ms, too slow for the monitor tick).
+// once a minute (enumerating every device node takes 50-300 ms, too slow for the monitor tick). Only devices connected
+// right now are listed: Windows keeps a paired device's last level after it disconnects.
 #include <string>
 #include <vector>
 #include <mutex>
@@ -13,6 +14,7 @@ struct DeviceBatteryInfo
     std::wstring name;      // the device's friendly name ("MX Master 3S")
     std::wstring id;        // device instance id (stable key for the low-battery alert)
     int percent{ -1 };      // 0-100
+    int step{};             // 0: exact; 20: the level comes in steps of 20 (a phone over hands-free), "80" means about 61-80
 };
 
 class CDeviceBattery

@@ -25,6 +25,9 @@
 #include "SkinManager.h"
 #include "DetailData.h"
 #include "DeviceBattery.h"
+#include "BluetoothInfo.h"
+#include "WifiInfo.h"
+#include "LanDevices.h"
 #include "DetailFlyout.h"
 #include "CheckitRings.h"
 #include "ReadingsLog.h"
@@ -961,6 +964,19 @@ void CTrafficMonitorDlg::ApplySettingsData(const MainWndSettingData& main_data, 
     theApp.m_general_data = general_data;
     theApp.SendSettingsToPlugin();
     CNetAppTracker::Instance().SetEnabled(theApp.m_general_data.track_app_usage);    //no-op when unchanged
+    //[wireless] switched on or off: start Bluetooth again, or stop what reads for a hidden tab (Start/Stop are no-ops
+    //when nothing changes; Wi-Fi and devices start again only when their tab shows)
+    if (!theApp.IsRenderTest())
+    {
+        if (theApp.m_general_data.wireless_bluetooth)
+            Bt::CBluetooth::Instance().Start();
+        else
+            Bt::CBluetooth::Instance().Stop();
+        if (!theApp.m_general_data.wireless_wifi)
+            Wifi::CWifi::Instance().Stop();
+        if (!theApp.m_general_data.wireless_lan)
+            Lan::CLanDevices::Instance().Stop();
+    }
 
     CGeneralSettingsDlg::CheckTaskbarDisplayItem();
 
@@ -1667,6 +1683,29 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
     CDeviceBattery::Instance().Start();     //Bluetooth device batteries: a background read once a minute
+    //1.0.5 wireless tabs: Bluetooth (and its battery history), Wi-Fi, devices on the network. Slow background polls;
+    //the flyout makes the shown one fast. The render test feeds fixed data instead.
+    if (!theApp.IsRenderTest())
+    {
+        Bt::CBluetooth::Instance().SetDataFile(theApp.m_config_dir + L"bluetooth_battery.dat");
+        //Bluetooth polls slowly in the background so the battery history has no gaps; Wi-Fi and the network's
+        //devices start the first time their tab shows (WirelessFastPolling). Each can be turned off ([wireless]).
+        if (theApp.m_general_data.wireless_bluetooth)
+            Bt::CBluetooth::Instance().Start();
+        //The first GDI+ font lookup reads every installed font: 0.6 s or more on a PC with thousands of fonts. With the
+        //floating window hidden the first one came when Settings opened (the skin previews), and the app waited for
+        //it. Pay it here, off the UI thread; GDI+ keeps the list for the whole process.
+        m_font_warmup = std::thread([]
+        {
+            Gdiplus::FontFamily family(L"Segoe UI");
+            Gdiplus::Font font(&family, 12.0f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+            Gdiplus::Bitmap bitmap(16, 16, PixelFormat32bppPARGB);
+            Gdiplus::Graphics graphics(&bitmap);
+            Gdiplus::SolidBrush brush(Gdiplus::Color(255, 0, 0, 0));
+            graphics.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+            graphics.DrawString(L"0", 1, &font, Gdiplus::PointF(0.0f, 0.0f), &brush);
+        });
+    }
 
     // 设置此对话框的图标。  当应用程序主窗口不是对话框时，框架将自动
     //  执行此操作
@@ -3190,6 +3229,11 @@ void CTrafficMonitorDlg::OnShowNotifyIcon()
 void CTrafficMonitorDlg::OnDestroy()
 {
     CDeviceBattery::Instance().Stop();
+    Bt::CBluetooth::Instance().Stop();
+    Wifi::CWifi::Instance().Stop();
+    Lan::CLanDevices::Instance().Stop();
+    if (m_font_warmup.joinable())
+        m_font_warmup.join();       //before GdiplusShutdown (ExitInstance)
     if (m_uia_root != nullptr)
     {
         m_uia_root->Disconnect();

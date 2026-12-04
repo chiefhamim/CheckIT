@@ -25,6 +25,7 @@
 #include "PdhHardwareQuery/GpuUsage.h"
 #include "PdhHardwareQuery/VramUsage.h"
 #include "PdhHardwareQuery/DiskUsage.h"
+#include <thread>
 #include "HistoryTrafficFile.h"
 #include <atomic>
 
@@ -229,6 +230,7 @@ protected:
     void WriteSettingsContext();            // lists only the running engine knows, for the settings app
     void ReloadSettingsFromConfig();        // the settings app saved config.ini ("reload")
     HANDLE m_settings_process{};
+    std::thread m_font_warmup;              // loads GDI+'s font list at start (see OnInitDialog); joined in OnDestroy
     bool m_classic_plugin_manager_requested{};      // "plugin_manager" from the settings app: the next ID_PLUGIN_MANAGE shows the classic manager
     ITMPlugin* m_pending_plugin_options{};
     afx_msg void OnCheckitPluginOptions();

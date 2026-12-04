@@ -5,7 +5,7 @@
 <br>
 
 **Your PC's vitals, right next to the clock.**<br>
-CPU · GPU · Memory · Mainboard · Network · Fans, in ten taskbar styles
+CPU · GPU · Memory · Mainboard · Network · Fans · Bluetooth · Wi-Fi, in ten taskbar styles
 
 <br>
 
@@ -42,6 +42,11 @@ CPU · GPU · Memory · Mainboard · Network · Fans, in ten taskbar styles
 <td valign="top"><b>Data usage history</b><br><sub>Today, this week, this month and all time, with a 30-day chart, top apps, CSV logging and import of TrafficMonitor history.</sub></td>
 <td valign="top"><b>Rings you configure</b><br><sub>Turn rings on or off, reorder, rename and recolour them, or add one for any fan or sensor LibreHardwareMonitor can read.</sub></td>
 <td valign="top"><b>Copy anything</b><br><sub>A value, a row or a whole device report, ready to paste into a forum post or a support ticket.</sub></td>
+</tr>
+<tr>
+<td valign="top"><b>Bluetooth</b><br><sub>Connect, switch and pair devices from the mainboard popup, with a battery history, drain rate and time left for each headset, mouse or keyboard.</sub></td>
+<td valign="top"><b>Wi-Fi and your network</b><br><sub>Signal, channel and link speed, nearby networks with a channel chart, saved networks, and the devices on your network. Each tab can be turned off.</sub></td>
+<td valign="top"><b>A guide that shows you</b><br><sub>Right-click › User guide opens an illustrated offline guide: what every ring and number means, where it comes from, and how to change it.</sub></td>
 </tr>
 </table>
 

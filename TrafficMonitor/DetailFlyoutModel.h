@@ -50,7 +50,7 @@ namespace DetailFly
     /////////////////////////////////////////////////////////////////////////
     // Content
 
-    enum LinkAction { LINK_NONE, LINK_TASK_MANAGER, LINK_GRAPHICS_SETTINGS, LINK_NETWORK_SETTINGS, LINK_TRAFFIC_HISTORY };
+    enum LinkAction { LINK_NONE, LINK_TASK_MANAGER, LINK_GRAPHICS_SETTINGS, LINK_NETWORK_SETTINGS, LINK_TRAFFIC_HISTORY, LINK_URI };
     enum class EmptyAction { None, RestartAdmin, OpenRingsSettings };
     enum class HeaderRing { Usage, Temperature, Net, Fan };
 
@@ -141,6 +141,64 @@ namespace DetailFly
         std::wstring copy_row;
     };
 
+    // 1.0.5 (Bluetooth / Wi-Fi / Devices tabs): interactive lists. A button or switch carries a command string
+    // ("bt.connect:7CE91397A212", "wifi.forget:1hp") that the flyout runs (DetailFlyout.cpp RunCommand) without closing.
+    enum class Tone { Neutral, Accent, Success, Warn, Danger, Muted };
+
+    struct Pill                     // a small tinted pill: battery level, "Sound output", "Current"
+    {
+        std::wstring text;
+        Tone tone{ Tone::Neutral };
+        wchar_t glyph{};            // icon before the text (0: none)
+        int battery{ -1 };          // 0..100: a drawn battery icon filled to this level instead of the glyph
+    };
+
+    struct ItemButton
+    {
+        enum class Style { Primary, Secondary, Ghost };
+        std::wstring label;
+        std::wstring command;
+        Style style{ Style::Secondary };
+        Tone tone{ Tone::Accent };  // Primary: its tint
+        bool enabled{ true };
+        wchar_t glyph{};            // icon before the label
+    };
+
+    struct ListItem
+    {
+        std::wstring id;            // stable (hover / focus / copy)
+        wchar_t glyph{};            // the icon in the leading tile (0: no tile)
+        Tone glyph_tone{ Tone::Neutral };   // Neutral: a plain tile; others: a tile tinted in that tone
+        float tile{ 32.f };         // tile size (DIP)
+        std::wstring title;
+        std::wstring detail;        // the muted second line
+        std::vector<Pill> pills;
+        std::wstring status;        // muted text before the buttons ("Not connected")
+        std::wstring right;         // right column: value (semibold)...
+        std::wstring right_sub;     // ...over a small muted line
+        Tone right_tone{ Tone::Neutral };
+        std::vector<ItemButton> buttons;
+        bool has_switch{};          // a toggle switch at the end of the row
+        bool switch_on{};
+        bool switch_enabled{ true };
+        std::wstring switch_label;  // "On" / "Off" before the switch
+        std::wstring switch_command;
+        std::wstring command;       // clicking the row itself (e.g. pick the device whose history shows); empty: copy
+        bool selected{};            // the row whose details show below (a soft highlight)
+        bool dim{};                 // drawn at reduced opacity (an example, a disabled entry)
+        std::wstring copy;          // the "Copy row" text
+    };
+
+    struct SparkStat { std::wstring key, value; Tone tone{ Tone::Neutral }; };
+
+    struct ColumnBar                // Bars: one column (a Wi-Fi channel)
+    {
+        std::wstring label;
+        float value{};              // 0..1 of the plot height
+        bool highlight{};           // this PC's channel
+        std::wstring tip;
+    };
+
     enum class BlockKind
     {
         Graph,          // the 60 s graph (Model::series) in a card, with its legend
@@ -154,6 +212,10 @@ namespace DetailFly
         Card,           // a titled card of rows, optionally collapsible (adapters, memory modules)
         Empty,          // a full-width empty-state message card with optional action buttons
         Apps,           // caption + AppRow list (icon, name, total, ▼ / ▲ line, share bar), then `rows` (hints)
+        List,           // caption (+ note, header button) + ListItem rows (tile, two lines, pills, buttons, switch) + footnote
+        Banner,         // one ListItem in a card tinted in `tone` (a notice with an action)
+        Spark,          // caption + a line chart of `spark` (0..1) with a threshold line, axis labels, a range switch and stats
+        Bars,           // caption + column bars (Wi-Fi channels) with a band switch and a footnote
     };
 
     struct Block
@@ -195,6 +257,24 @@ namespace DetailFly
         bool expanded{ true };
         bool has_dot{};
         COLORREF dot{};
+        // List / Banner
+        std::vector<ListItem> items;
+        ItemButton header_button;           // List: a button on the caption line (label empty: none)
+        std::wstring footnote;              // List / Bars: a muted note under the content
+        Tone tone{ Tone::Neutral };         // Banner: the tint
+        bool busy{};                        // List: a spinner before the caption ("Looking for devices")
+        // Spark
+        std::vector<float> spark;           // 0..1, oldest first; < 0 for a gap
+        Tone spark_tone{ Tone::Success };
+        float threshold{ -1.f };            // 0..1: a dashed line (the low-battery alert); < 0: none
+        std::wstring spark_axis[3];         // left, middle (e.g. "Low alert 20%"), right
+        Tone axis_mid_tone{ Tone::Muted };
+        std::vector<SparkStat> stats;       // a row of key / value pairs under the chart
+        std::vector<std::wstring> switch_labels;    // Spark / Bars: a small text switch on the caption line ("6 h", "24 h", "7 d")
+        std::vector<std::wstring> switch_commands;
+        int switch_index{};
+        // Bars
+        std::vector<ColumnBar> column_bars;
     };
 
     struct Series
@@ -241,6 +321,7 @@ namespace DetailFly
         std::wstring footer;        // the note on the left of the footer
         std::wstring link;          // "Task Manager ›"
         LinkAction link_action{ LINK_NONE };
+        std::wstring link_uri;      // LINK_URI: opened with the shell ("ms-settings:bluetooth")
     };
 
     struct BuildContext
@@ -259,6 +340,20 @@ namespace DetailFly
     };
 
     void Build(Model& model, const BuildContext& context);
+
+    // 1.0.5 wireless tabs (DetailFlyoutWireless.cpp): Board > Bluetooth, Network > Wi-Fi and Devices
+    constexpr int BOARD_TAB_BLUETOOTH = 4;
+    constexpr int NET_TAB_WIFI = 3;
+    constexpr int NET_TAB_DEVICES = 4;
+    void BuildBluetoothTab(Model& m, const BuildContext& c);
+    void BuildWifiTab(Model& m, const BuildContext& c);
+    void BuildDevicesTab(Model& m, const BuildContext& c);
+    // A shown tab (some wireless tabs can be turned off) as its index in the full list, which the constants above use
+    int LogicalTab(DetailDevice device, int tab);
+    bool IsWirelessTab(DetailDevice device, int tab);
+    uint64_t WirelessVersion(DetailDevice device, int tab);    // changes whenever that tab's data changes
+    void WirelessFastPolling(DetailDevice device, int tab, bool open);  // the flyout shows (or left) that tab
+    void RunWirelessCommand(const std::wstring& command);       // a list button / switch ("bt.connect:<address>")
 
     // The tabs of a device: their language-independent keys ("overview", "threads"...), used for the
     // [flyout] settings and the render test's file names. FAN and SENSOR have none (one page).
