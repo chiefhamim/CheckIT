@@ -14,6 +14,9 @@
 #include "CheckitRings.h"
 #include "UsageHistory.h"
 #include "DeviceBattery.h"
+#include "BluetoothInfo.h"
+#include "WifiInfo.h"
+#include "LanDevices.h"
 #include "WindowsSettingHelper.h"
 #include "TaskbarDefaultStyle.h"
 #include "D2D1Support.h"
@@ -1277,6 +1280,78 @@ namespace
         return true;
     }
 
+    // 1.0.5: fixed Bluetooth / Wi-Fi / network data for the wireless tabs (the managers never start in the render test)
+    void SetWirelessFixtures()
+    {
+        FILETIME ft{};
+        ::GetSystemTimeAsFileTime(&ft);
+        const int64_t now = static_cast<int64_t>((static_cast<uint64_t>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime);
+        constexpr int64_t MIN = 600'000'000LL, HOUR = 60 * MIN, DAY = 24 * HOUR;
+
+        Bt::Snapshot bt;
+        bt.adapter = { true, true, true, L"MediaTek Bluetooth Adapter", L"5.4", L"PC", L"7CE91397A212" };
+        bt.devices.push_back({ L"A1B2C3D4E5F6", L"soundcore Liberty 5", Bt::Kind::Headset, true, true, true, 64, now - 2 * HOUR, now - 2 * HOUR - 14 * MIN });
+        bt.devices.push_back({ L"112233445566", L"Galaxy S25 Ultra", Bt::Kind::Phone, true, false, false, 81, now - 3 * HOUR, now - 3 * HOUR });
+        bt.devices.push_back({ L"665544332211", L"MX Master 3S", Bt::Kind::Mouse, false, false, false, -1, now - 2 * DAY, 0 });
+        bt.devices.push_back({ L"0A0B0C0D0E0F", L"Android TV", Bt::Kind::TV, false, true, false, -1, now - 211 * DAY, 0 });
+        std::vector<Bt::BatterySample> history;
+        for (int i = 0; i <= 24 * 6; i++)        //24 h, one sample per 10 min: charged to 100 % 9 h ago, draining since
+        {
+            const int64_t t = now - 24 * HOUR + i * 10 * MIN;
+            const double h = static_cast<double>(t - (now - 24 * HOUR)) / static_cast<double>(HOUR);
+            int p = 0;
+            if (h < 6.0)
+                p = static_cast<int>(70 - h * 9.0);
+            else if (h < 7.0)
+                continue;       //disconnected
+            else if (h < 15.0)
+                p = static_cast<int>((std::min)(100.0, 20 + (h - 7.0) * 30.0));
+            else
+                p = static_cast<int>(100 - (h - 15.0) * 4.0);
+            history.push_back({ t, p });
+        }
+        Bt::CBluetooth::Instance().SetForTest(bt, { { L"A1B2C3D4E5F6", history } });
+
+        Wifi::Snapshot w;
+        w.present = true;
+        w.adapter = L"MediaTek Wi-Fi 7 MT7925 Wireless LAN Card";
+        w.radio_on = true;
+        w.connection = { true, L"TP-Link_AD3A_5G", L"b0:4e:26:ad:3a:5c", L"TP-Link_AD3A_5G", L"WPA2-Personal", L"Wi-Fi 6 (802.11ax)", 78, -58, 153, 5.f, 31, 864.0, 720.6, L"192.168.0.140" };
+        for (int i = 0; i < 120; i++)
+            w.signal.push_back({ now - (120 - i) * 5 * 10'000'000LL, -58 - static_cast<int>(4.0 * std::sin(i * 0.21)) - (i > 70 && i < 82 ? 9 : 0), 78 });
+        auto net = [&](const wchar_t* ssid, const wchar_t* bssid, int q, int rssi, int ch, float band, const wchar_t* sec, const wchar_t* std_, int use, bool conn, bool saved)
+        {
+            w.nearby.push_back({ ssid, bssid, q, rssi, ch, band, sec, std_, use, conn, saved });
+        };
+        net(L"TP-Link_AD3A_5G", L"b0:4e:26:ad:3a:5c", 78, -58, 153, 5.f, L"WPA2-Personal", L"Wi-Fi 6", 31, true, true);
+        net(L"", L"7a:20:51:2e:bc:cb", 69, -62, 2, 2.4f, L"WPA2-Personal", L"Wi-Fi 4", -1, false, false);
+        net(L"Raju", L"c4:e9:84:10:22:31", 52, -71, 36, 5.f, L"WPA2-Personal", L"Wi-Fi 5", 12, false, false);
+        net(L"TP-Link_AD3A", L"b0:4e:26:ad:3a:5b", 49, -73, 6, 2.4f, L"WPA2-Personal", L"Wi-Fi 4", 44, false, false);
+        net(L"Hello Us", L"50:d4:f7:88:01:9e", 38, -79, 6, 2.4f, L"WPA3-Personal", L"Wi-Fi 6", -1, false, false);
+        net(L"", L"7a:20:51:2e:bc:cc", 24, -86, 40, 5.f, L"WPA2-Personal", L"Wi-Fi 5", -1, false, false);
+        net(L"Mahin_2G", L"18:d6:c7:44:aa:10", 21, -88, 11, 2.4f, L"Open", L"Wi-Fi 4", -1, false, false);
+        w.saved.push_back({ L"TP-Link_AD3A_5G", L"TP-Link_AD3A_5G", true, true, true, L"WPA2-Personal" });
+        w.saved.push_back({ L"Hamim's S25 Ultra", L"Hamim's S25 Ultra", true, false, false, L"WPA3-Personal" });
+        w.saved.push_back({ L"1hp", L"1hp", false, false, false, L"WPA2-Personal" });
+        Wifi::CWifi::Instance().SetForTest(w);
+
+        Lan::Snapshot l;
+        l.interface_name = L"Ethernet";
+        l.subnet = L"192.168.0.0/24";
+        auto dev = [&](const wchar_t* ip, const wchar_t* mac, const wchar_t* name, const wchar_t* vendor, Lan::Kind kind, bool self, bool gw, bool rnd, int64_t seen)
+        {
+            l.devices.push_back({ ip, mac, name, vendor, kind, self, gw, rnd, seen });
+        };
+        dev(L"192.168.0.102", L"34:5a:60:c6:1e:2e", L"PC", L"", Lan::Kind::ThisPC, true, false, false, now);
+        dev(L"192.168.0.1", L"b0:4e:26:0b:42:e0", L"", L"TP-Link", Lan::Kind::Router, false, true, false, now);
+        dev(L"192.168.0.149", L"8a:12:9c:40:aa:01", L"Android_FHK3GBX1.local", L"", Lan::Kind::Phone, false, false, true, now - 30 * 10'000'000LL);
+        dev(L"192.168.0.166", L"dc:a6:32:5e:01:7d", L"pi.local", L"Raspberry Pi", Lan::Kind::Server, false, false, false, now);
+        dev(L"192.168.0.107", L"90:cd:b6:49:66:6f", L"", L"Hon Hai (Foxconn)", Lan::Kind::Unknown, false, false, false, now - 25 * MIN);
+        dev(L"192.168.0.154", L"8a:54:7b:eb:42:32", L"", L"", Lan::Kind::Phone, false, false, true, now - 3 * MIN);
+        l.hotspot = { true, false, L"Hamim's PC", 8, {}, L"" };
+        Lan::CLanDevices::Instance().SetForTest(l);
+    }
+
     // A fake per-app tracker for the render test (DetailFly::SetAppUsageSource): which state it reports
     enum class AppsFixture { Data, NotElevated, Collecting, Disabled, NotElevatedWithData };
     AppsFixture g_apps_fixture{ AppsFixture::Data };
@@ -1512,6 +1587,7 @@ namespace
         CUsageHistory::Instance().Invalidate();
         //Per-app usage: elevated datasets have it; the not-elevated one shows why there is none
         DetailFly::SetAppUsageSource(FakeAppUsageSource);
+        SetWirelessFixtures();
         g_apps_fixture = admin ? AppsFixture::Data : AppsFixture::NotElevated;
 
         DetailSensorState state = DetailSensorState::Ready;
@@ -2700,6 +2776,13 @@ int CRenderTest::Run(const std::wstring& out_dir)
             FlyoutTestOptions scrolled;
             scrolled.scroll = 1.f;
             state(DetailDevice::CPU, L"cpu", L"threads", light, 192, scrolled, L"scrolled");
+            //1.0.5 wireless tabs: their lower half (history, adapter, saved networks, hotspot)
+            for (int dpi : { 96, 144 })
+            {
+                state(DetailDevice::BOARD, L"mb", L"bluetooth", light, dpi, scrolled, L"scrolled");
+                state(DetailDevice::NET, L"net", L"wifi", light, dpi, scrolled, L"scrolled");
+                state(DetailDevice::NET, L"net", L"devices", light, dpi, scrolled, L"scrolled");
+            }
         }
     }
 

@@ -98,8 +98,8 @@ namespace DetailFly
         case DetailDevice::CPU: return { L"overview", L"threads", L"processes" };
         case DetailDevice::GPU: return { L"overview", L"engines" };
         case DetailDevice::RAM: return { L"overview", L"modules", L"processes" };
-        case DetailDevice::BOARD: return { L"overview", L"sensors", L"voltages", L"drives" };
-        case DetailDevice::NET: return { L"live", L"usage", L"adapters" };
+        case DetailDevice::BOARD: return { L"overview", L"sensors", L"voltages", L"drives", L"bluetooth" };
+        case DetailDevice::NET: return { L"live", L"usage", L"adapters", L"wifi", L"devices" };
         case DetailDevice::DISK: return {};
         default: return {};
         }
@@ -201,6 +201,10 @@ namespace
         case BlockKind::Composition: return !b.parts.empty();
         case BlockKind::Empty: return !b.note.empty() || !b.actions.empty();
         case BlockKind::Apps: return !b.apps.empty();
+        case BlockKind::List: return !b.items.empty() || !b.caption.empty();
+        case BlockKind::Banner: return !b.items.empty();
+        case BlockKind::Spark: return !b.spark.empty();
+        case BlockKind::Bars: return !b.column_bars.empty();
         default: return !b.rows.empty();
         }
     }
@@ -1490,10 +1494,16 @@ namespace
         }
         else
             m.ring_color = violet;
-        m.tabs = { Tx(L"IDS_FLY_TAB_OVERVIEW", L"Overview"), Tx(L"IDS_FLY_TAB_SENSORS", L"Sensors"), Tx(L"IDS_FLY_TAB_VOLTAGES", L"Voltages"), Tx(L"IDS_FLY_TAB_DRIVES", L"Drives") };
+        m.tabs = { Tx(L"IDS_FLY_TAB_OVERVIEW", L"Overview"), Tx(L"IDS_FLY_TAB_SENSORS", L"Sensors"), Tx(L"IDS_FLY_TAB_VOLTAGES", L"Voltages"), Tx(L"IDS_FLY_TAB_DRIVES", L"Drives"),
+            Tx(L"IDS_FLY_TAB_BLUETOOTH", L"Bluetooth") };
+        m.no_graph = true;
+        if (c.tab == BOARD_TAB_BLUETOOTH)
+        {
+            BuildBluetoothTab(m, c);
+            return;
+        }
         if (board.peak_temperature.valid)
             m.footer = PeakText(board.peak_temperature, Temp(board.peak_temperature.value));
-        m.no_graph = true;
 
         const bool anything = board.temperature || !board.temperatures.empty() || !board.fans.empty() || !board.voltages.empty();
         //Never a blank card: the driver is the usual reason (known from the first frame), else this board has no
@@ -1925,10 +1935,21 @@ namespace
         m.net_percent[1] = net.down_speed ? CheckitNetSpeedPercent(net.down_speed.value, theApp.m_link_rx_bps) : 0;
         m.net_color[0] = up;
         m.net_color[1] = down;
-        m.tabs = { Tx(L"IDS_FLY_TAB_LIVE", L"Live"), Tx(L"IDS_FLY_TAB_USAGE", L"Usage"), Tx(L"IDS_FLY_TAB_ADAPTERS", L"Adapters") };
+        m.tabs = { Tx(L"IDS_FLY_TAB_LIVE", L"Live"), Tx(L"IDS_FLY_TAB_USAGE", L"Usage"), Tx(L"IDS_FLY_TAB_ADAPTERS", L"Adapters"),
+            Tx(L"IDS_FLY_TAB_WIFI", L"Wi-Fi"), Tx(L"IDS_FLY_TAB_DEVICES", L"Devices") };
         m.link = LinkText(IDS_FLY_NETWORK_SETTINGS, L"Network settings");
         m.link_action = LINK_NETWORK_SETTINGS;
         m.no_graph = true;
+        if (c.tab == NET_TAB_WIFI)
+        {
+            BuildWifiTab(m, c);
+            return;
+        }
+        if (c.tab == NET_TAB_DEVICES)
+        {
+            BuildDevicesTab(m, c);
+            return;
+        }
 
         if (c.tab == 1)
         {

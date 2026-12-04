@@ -1,7 +1,8 @@
 ﻿#pragma once
 // DeviceBattery.h: the battery level of Bluetooth devices (mice, keyboards, headsets, controllers), as Windows shows it
 // in Settings > Bluetooth & devices. Read from the device property DEVPKEY_Bluetooth_Battery on a background thread
-// once a minute (enumerating every device node takes 50-300 ms, too slow for the monitor tick).
+// once a minute (enumerating every device node takes 50-300 ms, too slow for the monitor tick). Only devices connected
+// right now are listed: Windows keeps a paired device's last level after it disconnects.
 #include <string>
 #include <vector>
 #include <mutex>

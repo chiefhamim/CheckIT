@@ -2,8 +2,13 @@
 #include "DeviceBattery.h"
 #include <SetupAPI.h>
 #include <devpropdef.h>
+#include <cfgmgr32.h>
+#include <bluetoothapis.h>
 #include <algorithm>
+#include <set>
 #pragma comment(lib, "setupapi.lib")
+#pragma comment(lib, "bthprops.lib")
+#pragma comment(lib, "cfgmgr32.lib")
 
 namespace
 {
@@ -11,7 +16,64 @@ namespace
     const DEVPROPKEY KEY_BLUETOOTH_BATTERY{ { 0x104EA319, 0x6EE2, 0x4701, { 0xBD, 0x47, 0x8D, 0xDB, 0xF4, 0x25, 0xBB, 0xE5 } }, 2 };
     const DEVPROPKEY KEY_FRIENDLY_NAME{ { 0xa45c254e, 0xdf1c, 0x4efd, { 0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0 } }, 14 };
     const DEVPROPKEY KEY_DEVICE_DESC{ { 0xa45c254e, 0xdf1c, 0x4efd, { 0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0 } }, 2 };
+    const DEVPROPKEY KEY_BLUETOOTH_ADDRESS{ { 0x2BD67D8B, 0x8BEB, 0x48D5, { 0x87, 0xE0, 0x6C, 0xDA, 0x34, 0x28, 0x04, 0x0A } }, 1 };   // "7CE91397A212"
     constexpr auto READ_INTERVAL = std::chrono::seconds(60);
+#ifndef DN_DEVICE_DISCONNECTED
+    constexpr ULONG DN_DEVICE_DISCONNECTED = 0x02000000;
+#endif
+
+    // Addresses ("7CE91397A212") of the classic Bluetooth devices connected right now. A paired device keeps its device
+    // nodes and its last DEVPKEY_Bluetooth_Battery value while it is away, so the battery alone would show a stale level.
+    // Uses the cached device list (no inquiry): fast. Radio off or no radio: the set is empty, so nothing counts as connected.
+    std::set<std::wstring> ConnectedClassicAddresses()
+    {
+        std::set<std::wstring> result;
+        BLUETOOTH_DEVICE_SEARCH_PARAMS params{ sizeof(BLUETOOTH_DEVICE_SEARCH_PARAMS) };
+        params.fReturnAuthenticated = TRUE;
+        params.fReturnRemembered = TRUE;
+        params.fReturnConnected = TRUE;
+        params.fIssueInquiry = FALSE;
+        BLUETOOTH_DEVICE_INFO info{ sizeof(BLUETOOTH_DEVICE_INFO) };
+        HBLUETOOTH_DEVICE_FIND find = BluetoothFindFirstDevice(&params, &info);
+        if (find == nullptr)
+            return result;
+        do
+        {
+            if (info.fConnected)
+            {
+                wchar_t address[16]{};
+                swprintf_s(address, L"%012llX", info.Address.ullLong);
+                result.insert(address);
+            }
+            info.dwSize = sizeof(BLUETOOTH_DEVICE_INFO);
+        } while (BluetoothFindNextDevice(find, &info));
+        BluetoothFindDeviceClose(find);
+        return result;
+    }
+
+    // Whether the device that owns this node is connected now. Classic (BTHENUM): its address is in the connected list.
+    // Bluetooth LE (BTHLE): the node is flagged DN_DEVICE_DISCONNECTED while the device is away. Other buses: assume yes.
+    bool IsConnected(HDEVINFO set, SP_DEVINFO_DATA& data, const std::wstring& instance_id, const std::set<std::wstring>& classic_connected)
+    {
+        if (_wcsnicmp(instance_id.c_str(), L"BTHENUM\\", 8) == 0)
+        {
+            DEVPROPTYPE type{};
+            wchar_t address[32]{};
+            if (!SetupDiGetDevicePropertyW(set, &data, &KEY_BLUETOOTH_ADDRESS, &type, reinterpret_cast<PBYTE>(address), sizeof(address) - sizeof(wchar_t), nullptr, 0)
+                || type != DEVPROP_TYPE_STRING)
+                return false;
+            _wcsupr_s(address);
+            return classic_connected.count(address) != 0;
+        }
+        if (_wcsnicmp(instance_id.c_str(), L"BTHLE", 5) == 0)
+        {
+            ULONG status{}, problem{};
+            if (CM_Get_DevNode_Status(&status, &problem, data.DevInst, 0) != CR_SUCCESS)
+                return false;
+            return (status & DN_DEVICE_DISCONNECTED) == 0;
+        }
+        return true;
+    }
 
     std::wstring StringProperty(HDEVINFO set, SP_DEVINFO_DATA& data, const DEVPROPKEY& key)
     {
@@ -41,6 +103,7 @@ std::vector<DeviceBatteryInfo> CDeviceBattery::ReadDevices()
     HDEVINFO set = SetupDiGetClassDevsW(nullptr, nullptr, nullptr, DIGCF_ALLCLASSES | DIGCF_PRESENT);
     if (set == INVALID_HANDLE_VALUE)
         return result;
+    const std::set<std::wstring> classic_connected = ConnectedClassicAddresses();
     SP_DEVINFO_DATA data{ sizeof(SP_DEVINFO_DATA) };
     for (DWORD i = 0; SetupDiEnumDeviceInfo(set, i, &data); i++)
     {
@@ -57,6 +120,9 @@ std::vector<DeviceBatteryInfo> CDeviceBattery::ReadDevices()
         if (SetupDiGetDeviceInstanceIdW(set, &data, id, static_cast<DWORD>(std::size(id)), nullptr))
             info.id = id;
         if (info.name.empty())
+            continue;
+        //A paired device that is not connected still holds the last level it reported: leave it out (no stale %, no alert)
+        if (!IsConnected(set, data, info.id, classic_connected))
             continue;
         //One device can expose the property on several of its nodes (a headset: hands-free and audio): keep one per name
         auto same = std::find_if(result.begin(), result.end(), [&](const DeviceBatteryInfo& d) { return d.name == info.name; });

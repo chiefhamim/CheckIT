@@ -25,6 +25,9 @@
 #include "SkinManager.h"
 #include "DetailData.h"
 #include "DeviceBattery.h"
+#include "BluetoothInfo.h"
+#include "WifiInfo.h"
+#include "LanDevices.h"
 #include "DetailFlyout.h"
 #include "CheckitRings.h"
 #include "ReadingsLog.h"
@@ -1667,6 +1670,15 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
     CDeviceBattery::Instance().Start();     //Bluetooth device batteries: a background read once a minute
+    //1.0.5 wireless tabs: Bluetooth (and its battery history), Wi-Fi, devices on the network. Slow background polls;
+    //the flyout makes the shown one fast. The render test feeds fixed data instead.
+    if (!theApp.IsRenderTest())
+    {
+        Bt::CBluetooth::Instance().SetDataFile(theApp.m_config_dir + L"bluetooth_battery.dat");
+        Bt::CBluetooth::Instance().Start();
+        Wifi::CWifi::Instance().Start();
+        Lan::CLanDevices::Instance().Start();
+    }
 
     // 设置此对话框的图标。  当应用程序主窗口不是对话框时，框架将自动
     //  执行此操作
@@ -3190,6 +3202,9 @@ void CTrafficMonitorDlg::OnShowNotifyIcon()
 void CTrafficMonitorDlg::OnDestroy()
 {
     CDeviceBattery::Instance().Stop();
+    Bt::CBluetooth::Instance().Stop();
+    Wifi::CWifi::Instance().Stop();
+    Lan::CLanDevices::Instance().Stop();
     if (m_uia_root != nullptr)
     {
         m_uia_root->Disconnect();
