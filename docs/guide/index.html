@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckIT user guide</title>
+<link rel="icon" type="image/png" href="img/logo.png">
 <!-- CheckIT's user guide: one offline page (no network, no external files), opened from right-click > User guide.
      Design: Figma "CheckIT" file, page "User guide v1.5". Pictures in img/ are CheckIT's own render-test output. -->
 <style>
@@ -31,7 +32,11 @@ kbd { font:500 11px/1 inherit; color:var(--t-muted); border:1px solid var(--bord
 
 /* top bar */
 .top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; padding:12px 24px; background:var(--subtle); border-bottom:1px solid var(--border); }
-.logo { width:28px; height:28px; border-radius:7px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; font-weight:700; }
+.logo { width:28px; height:28px; display:block; border-radius:7px; }
+.hero { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+.hero img { width:52px; height:52px; border-radius:12px; box-shadow:var(--shadow); }
+.hero .by { font-size:13px; color:var(--t-muted); } .hero .by b { color:var(--t-strong); font-weight:600; }
+footer img { width:16px; height:16px; border-radius:4px; vertical-align:-3px; margin-right:6px; }
 .brand { font-weight:600; color:var(--t-strong); } .brand span { font-weight:400; color:var(--t-muted); margin-left:6px; }
 .grow { flex:1; }
 .search { display:flex; align-items:center; gap:8px; width:320px; padding:7px 10px 7px 12px; background:var(--card); border:1px solid var(--border); border-radius:8px; }
@@ -155,7 +160,7 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
 </head>
 <body>
 <header class="top">
-  <div class="logo" aria-hidden="true">C</div>
+  <img class="logo" src="img/logo.png" alt="">
   <div class="brand">CheckIT<span>User guide</span></div>
   <div class="grow"></div>
   <label class="search"><span aria-hidden="true" style="color:var(--t-muted)">⌕</span>
@@ -183,8 +188,8 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
 </nav>
 
 <main><div class="col">
-  <div class="eyebrow">HOW CHECKIT WORKS</div>
-  <h1>Your PC’s vital signs, right in the taskbar</h1>
+  <div class="hero"><img src="img/logo.png" alt="CheckIT logo"><div><div class="eyebrow">HOW CHECKIT WORKS</div><div class="by"><b>CheckIT</b> for the Windows taskbar · by chiefhamim</div></div></div>
+  <h1>Your PC’s vitals, right next to the clock</h1>
   <p class="lead">CheckIT reads your processor, graphics card, memory, network and sensors every second and shows them next to the clock. This guide explains what every ring and number means, where it comes from, and how to make it show exactly what you care about.</p>
   <div class="none" id="none">Nothing in this guide matches “<span id="qtext"></span>”. Try a shorter word, or look in <a href="../USER_GUIDE.md">every setting, in detail</a>.</div>
 
@@ -302,7 +307,7 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
       <p>In <code>config.ini</code> and <code>history_traffic.dat</code>: next to CheckIT.exe for the portable version, otherwise in <code>%AppData%\CheckIT</code>. Settings › General › Keep settings and history in switches between them.</p></div></details>
   </section>
 
-  <footer><span class="grow">CheckIT user guide · works offline</span><a href="../USER_GUIDE.md">Every setting, in detail ›</a></footer>
+  <footer><span class="grow"><img src="img/logo.png" alt="">CheckIT user guide · by chiefhamim · works offline</span><a href="https://github.com/chiefhamim/CheckIT">github.com/chiefhamim/CheckIT</a><a href="../USER_GUIDE.md">Every setting, in detail ›</a></footer>
 </div></main>
 </div>
 
@@ -387,7 +392,7 @@ q.addEventListener('input', () => {
     items.forEach(it => { const hit = !word || headHit || it.textContent.toLowerCase().includes(word); it.classList.toggle('hidden', !hit); if (hit) shown++; if (it.tagName === 'DETAILS') it.open = !!word && hit; });
     const vis = !word || headHit || shown > 0; sec.classList.toggle('hidden', !vis); if (vis && word) any = true;
   });
-  document.querySelectorAll('.lead,.eyebrow,h1').forEach(n => n.classList.toggle('hidden', !!word));
+  document.querySelectorAll('.lead,.hero,h1').forEach(n => n.classList.toggle('hidden', !!word));
   none.style.display = word && !any ? 'block' : 'none'; document.getElementById('qtext').textContent = q.value;
   if (word.length >= 2) mark(main, word);
 });
