@@ -26,6 +26,8 @@ namespace Bt
         int64_t last_used{};            // UTC FILETIME (100 ns since 1601) of the last connection; 0: unknown
         int64_t connected_since{};      // UTC FILETIME when this connection started (seen by CheckIT, else last_used); 0: unknown
         bool le_only{};                 // a Bluetooth LE device (no classic side): Remove / Connect go through Settings
+        int battery_step{};             // 0: an exact level; 20: the level only comes in steps of 20 (a phone, through its
+                                        // hands-free audio gateway: 0 / 20 / ... / 100), so "80" means about 61-80
     };
 
     struct Adapter

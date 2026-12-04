@@ -3612,7 +3612,7 @@ struct CDetailFlyout::Impl
             }
             y += 37.f;
         }
-        return y;
+        return Footnote(rt, b.footnote, x, y, w);
     }
 
     // Column bars (Wi-Fi channels): one per entry, the highlighted one in the accent colour, labels under them

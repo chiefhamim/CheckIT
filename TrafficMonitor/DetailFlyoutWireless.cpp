@@ -184,6 +184,12 @@ namespace DetailFly
             return percent <= limit ? Tone::Danger : (percent <= 40 ? Tone::Warn : Tone::Success);
         }
 
+        // "64%"; "~80%" when the device reports in steps (Bt::Device::battery_step)
+        std::wstring BatteryText(const Bt::Device& d)
+        {
+            return Fmt(d.battery_step > 0 ? L"~%d%%" : L"%d%%", d.battery);
+        }
+
         void PairingBlocks(Model& m, const Bt::Snapshot& s)
         {
             const Bt::PairState& p = s.pairing;
@@ -313,10 +319,16 @@ namespace DetailFly
             b.spark_axis[0] = range == 0 ? L"−6 h" : (range == 1 ? L"−24 h" : L"−7 d");
             b.spark_axis[2] = Tx(L"IDS_WL_NOW", L"Now");
             //Stats: now, the drain rate over the range's last discharge, the time left at that rate
-            b.stats.push_back({ Tx(L"IDS_WL_NOW", L"Now"), device->battery >= 0 ? Fmt(L"%d%%", device->battery) : Tx(L"IDS_WL_NOT_CONNECTED", L"Not connected"),
+            const bool stepped = device->battery >= 0 && device->battery_step > 0;
+            b.stats.push_back({ Tx(L"IDS_WL_NOW", L"Now"), device->battery >= 0 ? BatteryText(*device) : Tx(L"IDS_WL_NOT_CONNECTED", L"Not connected"),
                 device->battery >= 0 ? BatteryTone(device->battery) : Tone::Muted });
             double rate = 0.0;      // % per hour
-            if (samples.size() >= 2)
+            //A level in steps of 20 jumps 80 -> 60 at some unknown point between: a rate or time left from it would look
+            //precise and be wrong, so neither is shown, and the note says why
+            if (stepped)
+                b.footnote = TxFormat(L"IDS_WL_BT_BATTERY_STEPS", L"This device reports its battery to Windows in <%1%>% steps, so the level is approximate and there is no drain estimate.",
+                    { std::to_wstring(device->battery_step) });
+            else if (samples.size() >= 2)
             {
                 //From the last charge peak to the newest sample
                 size_t peak = samples.size() - 1;
@@ -454,7 +466,7 @@ namespace DetailFly
                 if (d.battery >= 0)
                 {
                     Pill p;
-                    p.text = Fmt(L"%d%%", d.battery);
+                    p.text = BatteryText(d);
                     p.battery = d.battery;
                     p.tone = BatteryTone(d.battery);
                     it.pills.push_back(p);
@@ -488,7 +500,7 @@ namespace DetailFly
                     it.buttons.push_back(ConfirmButton(Tx(L"IDS_WL_REMOVE", L"Remove"), Tx(L"IDS_WL_REMOVE_CONFIRM", L"Remove?"), L"bt.remove:" + d.address));
                 it.command = L"ui.bt.select:" + d.address;
                 it.selected = d.address == selected && s.devices.size() > 1;
-                it.copy = d.name + L" (" + KindText(d.kind) + L")" + (d.battery >= 0 ? Fmt(L": %d%%", d.battery) : L"");
+                it.copy = d.name + L" (" + KindText(d.kind) + L")" + (d.battery >= 0 ? L": " + BatteryText(d) : L"");
                 b.items.push_back(std::move(it));
             }
             if (s.devices.empty())

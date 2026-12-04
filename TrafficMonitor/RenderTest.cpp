@@ -1291,7 +1291,7 @@ namespace
         Bt::Snapshot bt;
         bt.adapter = { true, true, true, L"MediaTek Bluetooth Adapter", L"5.4", L"PC", L"7CE91397A212" };
         bt.devices.push_back({ L"A1B2C3D4E5F6", L"soundcore Liberty 5", Bt::Kind::Headset, true, true, true, 64, now - 2 * HOUR, now - 2 * HOUR - 14 * MIN });
-        bt.devices.push_back({ L"112233445566", L"Galaxy S25 Ultra", Bt::Kind::Phone, true, false, false, 81, now - 3 * HOUR, now - 3 * HOUR });
+        bt.devices.push_back({ L"112233445566", L"Galaxy S25 Ultra", Bt::Kind::Phone, true, false, false, 80, now - 3 * HOUR, now - 3 * HOUR, false, 20 });  //a phone: its level in steps of 20
         bt.devices.push_back({ L"665544332211", L"MX Master 3S", Bt::Kind::Mouse, false, false, false, -1, now - 2 * DAY, 0 });
         bt.devices.push_back({ L"0A0B0C0D0E0F", L"Android TV", Bt::Kind::TV, false, true, false, -1, now - 211 * DAY, 0 });
         std::vector<Bt::BatterySample> history;
@@ -1310,7 +1310,14 @@ namespace
                 p = static_cast<int>(100 - (h - 15.0) * 4.0);
             history.push_back({ t, p });
         }
-        Bt::CBluetooth::Instance().SetForTest(bt, { { L"A1B2C3D4E5F6", history } });
+        //The phone: its level in steps of 20 (100 until 6 h ago, then 80)
+        std::vector<Bt::BatterySample> phone_history;
+        for (int i = 0; i <= 24 * 6; i++)
+        {
+            const int64_t t = now - 24 * HOUR + i * 10 * MIN;
+            phone_history.push_back({ t, t < now - 6 * HOUR ? 100 : 80 });
+        }
+        Bt::CBluetooth::Instance().SetForTest(bt, { { L"A1B2C3D4E5F6", history }, { L"112233445566", phone_history } });
 
         Wifi::Snapshot w;
         w.present = true;
@@ -2780,6 +2787,10 @@ int CRenderTest::Run(const std::wstring& out_dir)
             for (int dpi : { 96, 144 })
             {
                 state(DetailDevice::BOARD, L"mb", L"bluetooth", light, dpi, scrolled, L"scrolled");
+                //The phone's battery history: a level in steps of 20 ("~80%", no drain estimate, the note)
+                DetailFly::RunWirelessCommand(L"ui.bt.select:112233445566");
+                state(DetailDevice::BOARD, L"mb", L"bluetooth", light, dpi, scrolled, L"phone");
+                DetailFly::RunWirelessCommand(L"ui.bt.select:");
                 state(DetailDevice::NET, L"net", L"wifi", light, dpi, scrolled, L"scrolled");
                 state(DetailDevice::NET, L"net", L"devices", light, dpi, scrolled, L"scrolled");
             }

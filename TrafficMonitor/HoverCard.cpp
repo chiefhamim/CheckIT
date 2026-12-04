@@ -402,7 +402,7 @@ namespace
                         c.rows.push_back({ Fmt(L"+%d", static_cast<int>(devices.size() - 3)), T(L"TXT_HC_DEVICES", L"Devices") });
                         break;
                     }
-                    Stat row{ device.name, Fmt(L"%d%%", device.percent) };
+                    Stat row{ device.name, Fmt(device.step > 0 ? L"~%d%%" : L"%d%%", device.percent) };     //~: reported in steps
                     if (device.percent <= limit)
                         row.color = CTaskBarModernLayout::TemperatureColor(95.f, g.light);
                     c.rows.push_back(row);

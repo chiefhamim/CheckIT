@@ -192,9 +192,20 @@ namespace
         bool classic{};
     };
 
+    // A phone sends its level to a PC through the hands-free audio gateway service (UUID 0x111F) as the "battchg"
+    // indicator, 0-5: Windows shows it as 0 / 20 / ... / 100 %. Every other source (headsets, LE Battery Service) is exact.
+    int BatteryStep(const std::wstring& instance_id)
+    {
+        std::wstring id = instance_id;
+        for (auto& ch : id)
+            ch = static_cast<wchar_t>(towupper(ch));
+        return id.find(L"{0000111F-0000-1000-8000-00805F9B34FB}") != std::wstring::npos ? 20 : 0;
+    }
+
     struct NodeInfo         // what the device nodes add: battery (connected only), BLE devices
     {
         std::map<std::wstring, int> battery;            // address -> level (connected devices only)
+        std::map<std::wstring, int> battery_step;       // address -> 0 (exact) or 20 (BatteryStep)
         std::vector<Bt::Device> le_devices;              // BTHLE\DEV_ nodes (paired Bluetooth LE devices)
         std::map<std::wstring, Bt::Device> classic_nodes; // BTHENUM\DEV_ nodes (paired classic devices, also while the radio is off)
     };
@@ -362,9 +373,17 @@ namespace
             if (connected && SetupDiGetDevicePropertyW(set, &data, &KEY_BLUETOOTH_BATTERY, &type, &level, sizeof(level), nullptr, 0) && type == DEVPROP_TYPE_BYTE)
             {
                 const int percent = (std::min)(100, static_cast<int>(level));
+                const int step = BatteryStep(id);
+                //An exact level wins over a stepped one; else the highest
                 auto it = result.battery.find(address);
-                if (it == result.battery.end() || percent > it->second)
+                const bool better = it == result.battery.end()
+                    || (step == 0 && result.battery_step[address] != 0)
+                    || (step == result.battery_step[address] && percent > it->second);
+                if (better)
+                {
                     result.battery[address] = percent;
+                    result.battery_step[address] = step;
+                }
             }
         }
         SetupDiDestroyDeviceInfoList(set);
@@ -793,6 +812,8 @@ namespace Bt
             {
                 auto battery = nodes.battery.find(d.address);
                 d.battery = d.connected && battery != nodes.battery.end() ? battery->second : -1;
+                auto step = nodes.battery_step.find(d.address);
+                d.battery_step = d.battery >= 0 && step != nodes.battery_step.end() ? step->second : 0;
                 auto container = containers_now.find(d.address);
                 const auto own = DeviceEndpoints(endpoints, d.address, container == containers_now.end() ? std::wstring() : container->second);
                 //Audio: the device has a Bluetooth playback or recording endpoint (kept while it is away, state "unplugged").
@@ -880,7 +901,7 @@ namespace Bt
                 auto same_device = [](const Device& a, const Device& b)
                     {
                         return a.address == b.address && a.name == b.name && a.kind == b.kind && a.connected == b.connected && a.audio == b.audio
-                            && a.default_output == b.default_output && a.battery == b.battery && a.last_used == b.last_used && a.connected_since == b.connected_since;
+                            && a.default_output == b.default_output && a.battery == b.battery && a.battery_step == b.battery_step && a.last_used == b.last_used && a.connected_since == b.connected_since;
                     };
                 const Adapter& o = snap.adapter;
                 const Adapter& n = fresh.adapter;

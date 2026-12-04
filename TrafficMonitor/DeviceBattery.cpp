@@ -119,6 +119,14 @@ std::vector<DeviceBatteryInfo> CDeviceBattery::ReadDevices()
         wchar_t id[512]{};
         if (SetupDiGetDeviceInstanceIdW(set, &data, id, static_cast<DWORD>(std::size(id)), nullptr))
             info.id = id;
+        //A phone's level through its hands-free audio gateway (UUID 0x111F): the "battchg" indicator, 0-5 = 0 / 20 / ... / 100 %
+        {
+            std::wstring upper = info.id;
+            for (auto& ch : upper)
+                ch = static_cast<wchar_t>(towupper(ch));
+            if (upper.find(L"{0000111F-0000-1000-8000-00805F9B34FB}") != std::wstring::npos)
+                info.step = 20;
+        }
         if (info.name.empty())
             continue;
         //A paired device that is not connected still holds the last level it reported: leave it out (no stale %, no alert)
@@ -128,8 +136,11 @@ std::vector<DeviceBatteryInfo> CDeviceBattery::ReadDevices()
         auto same = std::find_if(result.begin(), result.end(), [&](const DeviceBatteryInfo& d) { return d.name == info.name; });
         if (same == result.end())
             result.push_back(std::move(info));
-        else if (info.percent > same->percent)
-            same->percent = info.percent;
+        else if ((info.step == 0 && same->step != 0) || (info.step == same->step && info.percent > same->percent))
+        {
+            same->percent = info.percent;   //an exact level wins over a stepped one; else the highest
+            same->step = info.step;
+        }
     }
     SetupDiDestroyDeviceInfoList(set);
     std::sort(result.begin(), result.end(), [](const DeviceBatteryInfo& a, const DeviceBatteryInfo& b) { return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0; });
@@ -162,7 +173,7 @@ void CDeviceBattery::Run()
     {
         std::vector<DeviceBatteryInfo> devices = ReadDevices();
         std::unique_lock<std::mutex> lock(m_lock);
-        auto same = [](const DeviceBatteryInfo& a, const DeviceBatteryInfo& b) { return a.name == b.name && a.percent == b.percent; };
+        auto same = [](const DeviceBatteryInfo& a, const DeviceBatteryInfo& b) { return a.name == b.name && a.percent == b.percent && a.step == b.step; };
         if (devices.size() != m_devices.size() || !std::equal(devices.begin(), devices.end(), m_devices.begin(), same))
         {
             m_devices.swap(devices);
