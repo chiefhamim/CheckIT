@@ -336,9 +336,9 @@ namespace DetailFly
             std::wstring left = L"—";
             if (rate > 0.0 && device->battery > 0 && device->connected)
             {
-                const double hours = device->battery / rate;
-                left = hours >= 1.0 ? Fmt(L"~%.0f h", std::floor(hours)) + (hours < 10.0 ? Fmt(L" %02.0f min", std::fmod(hours, 1.0) * 60.0) : L"")
-                                    : Fmt(L"~%.0f min", hours * 60.0);
+                const long long minutes = std::llround(device->battery / rate * 60.0);     //rounded once, then split
+                left = minutes >= 60 ? Fmt(L"~%lld h", minutes / 60) + (minutes < 600 ? Fmt(L" %02lld min", minutes % 60) : L"")
+                                     : Fmt(L"~%lld min", minutes);
             }
             b.stats.push_back({ Tx(L"IDS_WL_TIME_LEFT", L"Time left"), left });
             m.top.push_back(std::move(b));
@@ -468,7 +468,12 @@ namespace DetailFly
                     it.pills.push_back(p);
                 }
                 const bool busy = s.busy;
-                if (d.audio)
+                if (d.le_only)
+                {
+                    //Bluetooth LE: Windows offers no classic remove / audio reconnect for it here: Settings does both
+                    it.buttons.push_back(Button(Tx(L"IDS_WL_IN_SETTINGS", L"Manage in Settings"), L"open:ms-settings:bluetooth", ItemButton::Style::Ghost));
+                }
+                else if (d.audio)
                 {
                     if (d.connected)
                     {
@@ -479,7 +484,8 @@ namespace DetailFly
                     else
                         it.buttons.push_back(Button(Tx(L"IDS_WL_CONNECT", L"Connect"), L"bt.connect:" + d.address, ItemButton::Style::Primary, Tone::Accent, !busy));
                 }
-                it.buttons.push_back(ConfirmButton(Tx(L"IDS_WL_REMOVE", L"Remove"), Tx(L"IDS_WL_REMOVE_CONFIRM", L"Remove?"), L"bt.remove:" + d.address));
+                if (!d.le_only)
+                    it.buttons.push_back(ConfirmButton(Tx(L"IDS_WL_REMOVE", L"Remove"), Tx(L"IDS_WL_REMOVE_CONFIRM", L"Remove?"), L"bt.remove:" + d.address));
                 it.command = L"ui.bt.select:" + d.address;
                 it.selected = d.address == selected && s.devices.size() > 1;
                 it.copy = d.name + L" (" + KindText(d.kind) + L")" + (d.battery >= 0 ? Fmt(L": %d%%", d.battery) : L"");
@@ -557,7 +563,8 @@ namespace DetailFly
                 ColumnBar col;
                 col.label = std::to_wstring(e.first);
                 col.value = static_cast<float>(e.second.first) / static_cast<float>(most);
-                col.highlight = s.connection.connected && s.connection.channel == e.first;
+                col.highlight = s.connection.connected && s.connection.channel == e.first && s.connection.band_ghz > 0.f
+                    && BandIndex(s.connection.band_ghz) == band;     //2.4 and 6 GHz share channel numbers
                 col.tip = TxFormat(L"IDS_WL_WIFI_CHANNEL_TIP", L"Channel <%1%>: <%2%> networks", { col.label, std::to_wstring(e.second.first) });
                 if (e.second.first > busiest_n)
                 {
@@ -633,12 +640,16 @@ namespace DetailFly
             it.id = L"wifi:current";
             it.glyph = G_WIFI;
             it.glyph_tone = SignalTone(cn.quality);
-            it.title = cn.ssid.empty() ? Tx(L"IDS_WL_WIFI_HIDDEN", L"Hidden network") : cn.ssid;
-            it.detail = Tx(L"IDS_WL_CONNECTED", L"Connected");
+            const bool withheld = s.location_blocked && cn.ssid.empty() && cn.quality <= 0;    //Windows hides the details
+            it.title = withheld ? Tx(L"IDS_WL_CONNECTED", L"Connected") : (cn.ssid.empty() ? Tx(L"IDS_WL_WIFI_HIDDEN", L"Hidden network") : cn.ssid);
+            it.detail = withheld ? Tx(L"IDS_WL_WIFI_WITHHELD", L"Network details need Location (see above)") : Tx(L"IDS_WL_CONNECTED", L"Connected");
             if (!cn.ipv4.empty())
                 it.detail += L" · " + cn.ipv4;
-            it.right = Fmt(L"%d%%", cn.quality);
-            it.right_sub = cn.rssi != 0 ? Fmt(L"%d dBm", cn.rssi) : std::wstring{};
+            if (!withheld)
+            {
+                it.right = Fmt(L"%d%%", cn.quality);
+                it.right_sub = cn.rssi != 0 ? Fmt(L"%d dBm", cn.rssi) : std::wstring{};
+            }
             it.right_tone = SignalTone(cn.quality);
             it.buttons.push_back(Button(Tx(L"IDS_WL_DISCONNECT", L"Disconnect"), L"wifi.disconnect", ItemButton::Style::Secondary, Tone::Accent, !s.busy));
             it.copy = it.title;
@@ -653,7 +664,12 @@ namespace DetailFly
                 if (!v.empty())
                     d.rows.push_back(KeyValue(Tx(id, key), v, primary));
             };
-            row(L"IDS_WL_WIFI_BAND", L"Band", BandText(cn.band_ghz) + (cn.channel > 0 ? Fmt(L" · channel %d", cn.channel) : L""));
+            {
+                std::wstring band = BandText(cn.band_ghz);
+                if (cn.channel > 0)
+                    band += (band.empty() ? L"" : L" · ") + Fmt(L"channel %d", cn.channel);
+                row(L"IDS_WL_WIFI_BAND", L"Band", band);
+            }
             row(L"IDS_WL_WIFI_STANDARD", L"Standard", cn.standard);
             row(L"IDS_WL_WIFI_SECURITY", L"Security", cn.security);
             if (cn.rx_mbps > 0.0 || cn.tx_mbps > 0.0)
@@ -942,6 +958,13 @@ namespace DetailFly
         if (command.rfind(L"do:", 0) == 0)
             command = command.substr(3);
         ui.confirm.clear();
+        //A new action: its error shows even when it reads like the one dismissed before
+        if (command.rfind(L"bt.", 0) == 0)
+            ui.dismissed_bt_error.clear();
+        else if (command.rfind(L"wifi.", 0) == 0)
+            ui.dismissed_wifi_error.clear();
+        else if (command.rfind(L"lan.", 0) == 0)
+            ui.dismissed_lan_error.clear();
         const size_t colon = command.find(L':');
         const std::wstring verb = command.substr(0, colon);
         const std::wstring arg = colon == std::wstring::npos ? std::wstring{} : command.substr(colon + 1);

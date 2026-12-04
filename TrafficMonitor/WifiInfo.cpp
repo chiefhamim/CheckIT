@@ -99,12 +99,12 @@ namespace
         if (mhz >= 5925 && mhz <= 7125)                   // 6 GHz: 5950 + 5n (channel 2 is 5935)
         {
             band = 6.f;
-            return mhz == 5935 ? 2 : static_cast<int>((mhz - 5950) / 5);
+            return mhz == 5935 ? 2 : (static_cast<int>(mhz) - 5950) / 5;
         }
         if (mhz >= 4900 && mhz < 5925)
         {
             band = 5.f;
-            return static_cast<int>((mhz - 5000) / 5);
+            return mhz < 5000 ? (static_cast<int>(mhz) - 4000) / 5 : (static_cast<int>(mhz) - 5000) / 5;    // 4.9 GHz: Japan channels 184-196
         }
         band = 0.f;
         return 0;
@@ -938,13 +938,12 @@ struct CWifi::Impl
                 if (!n.standard.empty())
                     c.standard = n.standard;                // from the IEs: tells 6 from 6E, 7 from 6
             }
-            if (c.band_ghz == 0.f && c.channel > 0)
-                c.band_ghz = c.channel <= 14 ? 2.4f : 5.f;
             if (c.band_ghz == 6.f && c.standard == L"Wi-Fi 6 (802.11ax)")
                 c.standard = L"Wi-Fi 6E (802.11ax)";
 
             const int64_t now = NowFileTime();
-            history.push_back({ now, c.rssi, c.quality });
+            if (c.rssi != 0 || c.quality > 0)       //Windows withheld the details (Location): no fake 0 dBm samples
+                history.push_back({ now, c.rssi, c.quality });
             while (!history.empty() && now - history.front().time > kHistoryWindow)
                 history.erase(history.begin());
         }

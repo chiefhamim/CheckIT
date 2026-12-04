@@ -13,6 +13,7 @@ namespace Bt
 
     namespace Rt
     {
+        void SetStopping(bool stopping);                // CBluetooth::Stop: every pending WinRT wait gives up at once
         void InitThread();                              // winrt::init_apartment(multi_threaded) (also COM for this thread)
         void UninitThread();
 

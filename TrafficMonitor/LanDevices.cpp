@@ -782,6 +782,7 @@ struct CLanDevices::Impl
             if (!me)
             {
                 snap.scanning = false;
+                scan_requested = false;     // else every later Scan network click is ignored
                 snap.last_error = L"No local network connection";
                 Bump();
                 return;

@@ -756,7 +756,10 @@ namespace Bt
             {
                 auto same = std::find_if(devices.begin(), devices.end(), [&](const Device& d) { return d.address == le.address; });
                 if (same == devices.end())
+                {
                     devices.push_back(le);
+                    devices.back().le_only = true;
+                }
             }
             if (!fresh.adapter.radio_on)
                 for (Device& d : devices)
@@ -766,18 +769,32 @@ namespace Bt
             std::wstring default_output;
             if (enumerator != nullptr)
             {
-                if (containers.empty() || polls % 20 == 0)
-                    containers = DeviceContainers();
+                bool refresh = false;
+                {
+                    std::lock_guard<std::mutex> l(lock);
+                    refresh = containers.empty() || polls % 20 == 0;
+                }
+                if (refresh)
+                {
+                    auto fresh_containers = DeviceContainers();
+                    std::lock_guard<std::mutex> l(lock);
+                    containers = std::move(fresh_containers);
+                }
                 endpoints = ReadEndpoints(enumerator);
                 default_output = DefaultOutputId(enumerator);
             }
-            polls++;
+            std::map<std::wstring, std::wstring> containers_now;
+            {
+                std::lock_guard<std::mutex> l(lock);
+                polls++;
+                containers_now = containers;    // the action thread reads (and this poll replaces) it under the lock
+            }
             for (Device& d : devices)
             {
                 auto battery = nodes.battery.find(d.address);
                 d.battery = d.connected && battery != nodes.battery.end() ? battery->second : -1;
-                auto container = containers.find(d.address);
-                const auto own = DeviceEndpoints(endpoints, d.address, container == containers.end() ? std::wstring() : container->second);
+                auto container = containers_now.find(d.address);
+                const auto own = DeviceEndpoints(endpoints, d.address, container == containers_now.end() ? std::wstring() : container->second);
                 //Audio: the device has a Bluetooth playback or recording endpoint (kept while it is away, state "unplugged").
                 //Matched by its address in the A2DP filter id or by its container id (the hands-free filter id
                 //"bthhfenum#bthhfpaudio#..." has no address in it)
@@ -821,7 +838,7 @@ namespace Bt
             }
 
             const int64_t now = NowFileTime();
-            std::vector<std::pair<std::wstring, std::vector<BatterySample>>> to_save;
+            std::vector<std::pair<std::wstring, std::vector<BatterySample>>> to_save; bool save = false;
             {
                 std::lock_guard<std::mutex> l(lock);
                 if (stop)
@@ -881,10 +898,11 @@ namespace Bt
                     to_save.assign(history.begin(), history.end());
                     history_dirty = false;
                     last_save = now;
+                    save = true;
                 }
             }
-            if (!to_save.empty())
-                SaveHistory(to_save);
+            if (save)
+                SaveHistory(to_save);       //also when empty: a removed device's samples must not come back
         }
 
         void SaveHistory(const std::vector<std::pair<std::wstring, std::vector<BatterySample>>>& data)
@@ -1215,6 +1233,7 @@ namespace Bt
             m_impl->started = true;
             m_impl->stop = false;
         }
+        Rt::SetStopping(false);
         m_impl->LoadHistory();
         m_impl->poll_thread = std::thread([this] { m_impl->PollThread(); });
         m_impl->action_thread = std::thread([this] { m_impl->ActionThread(); });
@@ -1223,7 +1242,7 @@ namespace Bt
 
     void CBluetooth::Stop()
     {
-        std::vector<std::pair<std::wstring, std::vector<BatterySample>>> to_save;
+        std::vector<std::pair<std::wstring, std::vector<BatterySample>>> to_save; bool save = false;
         {
             std::lock_guard<std::mutex> l(m_impl->lock);
             if (!m_impl->started)
@@ -1234,6 +1253,7 @@ namespace Bt
             *m_impl->pair_cancel = true;
         }
         Rt::CancelPin();
+        Rt::SetStopping(true);      // a radio switch / lookup in progress gives up now (no long wait on exit)
         m_impl->poll_cv.notify_all();
         m_impl->action_cv.notify_all();
         m_impl->pair_cv.notify_all();
@@ -1246,11 +1266,12 @@ namespace Bt
             m_impl->started = false;
             m_impl->snap.busy = false;
             m_impl->snap.pairing = PairState();
-            if (m_impl->history_dirty || m_impl->last_save != 0)
+            save = !m_impl->data_file.empty() && (m_impl->history_dirty || m_impl->last_save != 0);
+            if (save)
                 to_save.assign(m_impl->history.begin(), m_impl->history.end());
             m_impl->history_dirty = false;
         }
-        if (!to_save.empty())
+        if (save)
             m_impl->SaveHistory(to_save);
     }
 

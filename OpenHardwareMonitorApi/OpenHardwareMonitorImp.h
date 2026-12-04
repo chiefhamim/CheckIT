@@ -56,6 +56,7 @@ namespace OpenHardwareMonitorApi {
         static void AppendHardwareToSnapshot(IHardware^ hardware, int parent, std::vector<HardwareItem>& items);
 
         bool GetHardwareTemperature(IHardware^ hardware, float& temperature);
+        void ReadGpu(IHardware^ hardware, float& best_memory, float& temperature, float& usage);
         bool GetCpuTemperature(IHardware^ hardware, float& temperature);
         bool GetGpuUsage(IHardware^ hardware, float& gpu_usage);
         bool GetHddUsage(IHardware^ hardware, float& hdd_usage);

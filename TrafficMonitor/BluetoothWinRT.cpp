@@ -27,6 +27,8 @@ namespace
     // Waits for an async operation, checking its status every 50 ms (no Completed delegate: an operation takes only one,
     // and a second wait_for on it throws "A delegate was assigned when not allowed"); cancels it on timeout or when
     // `cancel` turns true. True: completed (GetResults may still throw for an error result).
+    std::atomic<bool> g_stopping{ false };
+
     template <typename Async>
     bool WaitFor(const Async& op, std::chrono::milliseconds timeout, const std::atomic<bool>* cancel = nullptr)
     {
@@ -38,7 +40,7 @@ namespace
                 return true;
             if (status != AsyncStatus::Started)
                 return false;
-            if ((cancel != nullptr && cancel->load()) || Clock::now() >= deadline)
+            if ((cancel != nullptr && cancel->load()) || g_stopping.load() || Clock::now() >= deadline)
             {
                 try { op.Cancel(); } catch (...) {}
                 return false;
@@ -212,6 +214,8 @@ namespace
 
 namespace Bt::Rt
 {
+    void SetStopping(bool stopping) { g_stopping = stopping; }
+
     void InitThread()
     {
         try { winrt::init_apartment(winrt::apartment_type::multi_threaded); } catch (...) {}

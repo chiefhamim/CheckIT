@@ -25,6 +25,7 @@ namespace Bt
         int battery{ -1 };              // 0..100 while connected and reported; -1 otherwise (never a stale value)
         int64_t last_used{};            // UTC FILETIME (100 ns since 1601) of the last connection; 0: unknown
         int64_t connected_since{};      // UTC FILETIME when this connection started (seen by CheckIT, else last_used); 0: unknown
+        bool le_only{};                 // a Bluetooth LE device (no classic side): Remove / Connect go through Settings
     };
 
     struct Adapter
