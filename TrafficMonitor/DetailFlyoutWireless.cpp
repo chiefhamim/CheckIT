@@ -61,13 +61,13 @@ namespace DetailFly
             if (s < 60)
                 return Tx(L"IDS_WL_SPAN_NOW", L"under a minute");
             if (s < 3600)
-                return Fmt(L"%lld min", s / 60);
+                return TxFormat(L"IDS_WL_SPAN_MIN", L"<%1%> min", { std::to_wstring(s / 60) });
             if (s < 86400)
-                return Fmt(L"%lld h", s / 3600);
+                return TxFormat(L"IDS_WL_SPAN_HOURS", L"<%1%> h", { std::to_wstring(s / 3600) });
             const long long days = s / 86400;
             if (days < 60)
-                return days == 1 ? Tx(L"IDS_WL_SPAN_DAY", L"1 day") : Fmt(L"%lld days", days);
-            return Fmt(L"%lld months", days / 30);
+                return days == 1 ? Tx(L"IDS_WL_SPAN_DAY", L"1 day") : TxFormat(L"IDS_WL_SPAN_DAYS", L"<%1%> days", { std::to_wstring(days) });
+            return TxFormat(L"IDS_WL_SPAN_MONTHS", L"<%1%> months", { std::to_wstring(days / 30) });
         }
 
         std::wstring Ago(int64_t when)
@@ -349,8 +349,12 @@ namespace DetailFly
             if (rate > 0.0 && device->battery > 0 && device->connected)
             {
                 const long long minutes = std::llround(device->battery / rate * 60.0);     //rounded once, then split
-                left = minutes >= 60 ? Fmt(L"~%lld h", minutes / 60) + (minutes < 600 ? Fmt(L" %02lld min", minutes % 60) : L"")
-                                     : Fmt(L"~%lld min", minutes);
+                if (minutes >= 600)
+                    left = TxFormat(L"IDS_WL_LEFT_H", L"~<%1%> h", { std::to_wstring(minutes / 60) });
+                else if (minutes >= 60)
+                    left = TxFormat(L"IDS_WL_LEFT_HM", L"~<%1%> h <%2%> min", { std::to_wstring(minutes / 60), Fmt(L"%02lld", minutes % 60) });
+                else
+                    left = TxFormat(L"IDS_WL_LEFT_M", L"~<%1%> min", { std::to_wstring(minutes) });
             }
             b.stats.push_back({ Tx(L"IDS_WL_TIME_LEFT", L"Time left"), left });
             m.top.push_back(std::move(b));
@@ -604,7 +608,8 @@ namespace DetailFly
             Block none;
             none.kind = BlockKind::Section;
             none.caption = Tx(L"IDS_FLY_TAB_WIFI", L"Wi-Fi");
-            none.rows.push_back(Hint(Tx(L"IDS_WL_WIFI_NONE", L"No Wi-Fi adapter found")));
+            //version 0: the first read (started when this tab first showed) has not finished yet
+            none.rows.push_back(Hint(s.version == 0 ? Tx(L"IDS_WL_CHECKING", L"Checking…") : Tx(L"IDS_WL_WIFI_NONE", L"No Wi-Fi adapter found")));
             m.top.push_back(std::move(none));
             return;
         }
@@ -679,7 +684,7 @@ namespace DetailFly
             {
                 std::wstring band = BandText(cn.band_ghz);
                 if (cn.channel > 0)
-                    band += (band.empty() ? L"" : L" · ") + Fmt(L"channel %d", cn.channel);
+                    band += (band.empty() ? L"" : L" · ") + TxFormat(L"IDS_WL_WIFI_CHANNEL_N", L"channel <%1%>", { std::to_wstring(cn.channel) });
                 row(L"IDS_WL_WIFI_BAND", L"Band", band);
             }
             row(L"IDS_WL_WIFI_STANDARD", L"Standard", cn.standard);
@@ -742,7 +747,7 @@ namespace DetailFly
                 it.glyph_tone = n.connected ? Tone::Accent : Tone::Neutral;
                 it.tile = 28.f;
                 it.title = n.ssid.empty() ? Tx(L"IDS_WL_WIFI_HIDDEN", L"Hidden network") : n.ssid;
-                std::wstring detail = Fmt(L"Ch %d · ", n.channel) + BandText(n.band_ghz);
+                std::wstring detail = TxFormat(L"IDS_WL_WIFI_CH_N", L"Ch <%1%>", { std::to_wstring(n.channel) }) + L" · " + BandText(n.band_ghz);
                 if (!n.security.empty())
                     detail += L" · " + n.security;
                 if (n.channel_use >= 0)
@@ -887,6 +892,13 @@ namespace DetailFly
                 more.command = L"ui.lan.all";
                 b.items.push_back(std::move(more));
             }
+            if (s.version == 0 && s.devices.empty())
+            {
+                ListItem wait;
+                wait.id = L"lan:checking";
+                wait.title = Tx(L"IDS_WL_CHECKING", L"Checking…");
+                b.items.push_back(std::move(wait));
+            }
             b.footnote = Tx(L"IDS_WL_LAN_NOTE", L"Devices this PC has seen recently. Scan network pings every address once to find the quiet ones.");
             m.top.push_back(std::move(b));
         }
@@ -932,11 +944,13 @@ namespace DetailFly
 
     bool IsWirelessTab(DetailDevice device, int tab)
     {
+        tab = LogicalTab(device, tab);
         return (device == DetailDevice::BOARD && tab == BOARD_TAB_BLUETOOTH) || (device == DetailDevice::NET && (tab == NET_TAB_WIFI || tab == NET_TAB_DEVICES));
     }
 
     uint64_t WirelessVersion(DetailDevice device, int tab)
     {
+        tab = LogicalTab(device, tab);
         if (device == DetailDevice::BOARD && tab == BOARD_TAB_BLUETOOTH)
             return Bt::CBluetooth::Instance().GetVersion();
         if (device == DetailDevice::NET && tab == NET_TAB_WIFI)
@@ -948,9 +962,20 @@ namespace DetailFly
 
     void WirelessFastPolling(DetailDevice device, int tab, bool open)
     {
-        Bt::CBluetooth::Instance().SetFastPolling(open && device == DetailDevice::BOARD && tab == BOARD_TAB_BLUETOOTH);
-        Wifi::CWifi::Instance().SetFastPolling(open && device == DetailDevice::NET && tab == NET_TAB_WIFI);
-        Lan::CLanDevices::Instance().SetFastPolling(open && device == DetailDevice::NET && tab == NET_TAB_DEVICES);
+        tab = LogicalTab(device, tab);
+        const GeneralSettingData& g = theApp.m_general_data;
+        const bool bt = open && g.wireless_bluetooth && device == DetailDevice::BOARD && tab == BOARD_TAB_BLUETOOTH;
+        const bool wifi = open && g.wireless_wifi && device == DetailDevice::NET && tab == NET_TAB_WIFI;
+        const bool lan = open && g.wireless_lan && device == DetailDevice::NET && tab == NET_TAB_DEVICES;
+        //Wi-Fi and the network's devices are read only for their tabs: they start the first time one is shown and
+        //then keep a slow poll, so the tab is current the next time it opens. Start is a no-op once running.
+        if (wifi)
+            Wifi::CWifi::Instance().Start();
+        if (lan)
+            Lan::CLanDevices::Instance().Start();
+        Bt::CBluetooth::Instance().SetFastPolling(bt);
+        Wifi::CWifi::Instance().SetFastPolling(wifi);
+        Lan::CLanDevices::Instance().SetFastPolling(lan);
         if (!open && Bt::CBluetooth::Instance().Get().pairing.stage == Bt::PairStage::Searching)
             Bt::CBluetooth::Instance().StopDiscovery();
         if (!open)

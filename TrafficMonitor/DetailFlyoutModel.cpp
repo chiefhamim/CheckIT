@@ -91,7 +91,8 @@ namespace DetailFly
         }
     }
 
-    std::vector<std::wstring> TabKeys(DetailDevice device)
+    // Every tab a device has; TabKeys leaves out the wireless ones turned off in the settings
+    static std::vector<std::wstring> AllTabKeys(DetailDevice device)
     {
         switch (device)
         {
@@ -103,6 +104,27 @@ namespace DetailFly
         case DetailDevice::DISK: return {};
         default: return {};
         }
+    }
+
+    std::vector<std::wstring> TabKeys(DetailDevice device)
+    {
+        std::vector<std::wstring> keys = AllTabKeys(device);
+        const GeneralSettingData& g = theApp.m_general_data;
+        keys.erase(std::remove_if(keys.begin(), keys.end(), [&g](const std::wstring& k)
+        {
+            return (k == L"bluetooth" && !g.wireless_bluetooth) || (k == L"wifi" && !g.wireless_wifi) || (k == L"devices" && !g.wireless_lan);
+        }), keys.end());
+        return keys;
+    }
+
+    int LogicalTab(DetailDevice device, int tab)
+    {
+        const std::vector<std::wstring> keys = TabKeys(device);
+        if (keys.empty())
+            return 0;
+        const std::wstring& key = keys[static_cast<size_t>((std::max)(0, (std::min)(static_cast<int>(keys.size()) - 1, tab)))];
+        const std::vector<std::wstring> all = AllTabKeys(device);
+        return static_cast<int>(std::find(all.begin(), all.end(), key) - all.begin());
     }
 
     int TabCount(DetailDevice device)
@@ -1494,8 +1516,9 @@ namespace
         }
         else
             m.ring_color = violet;
-        m.tabs = { Tx(L"IDS_FLY_TAB_OVERVIEW", L"Overview"), Tx(L"IDS_FLY_TAB_SENSORS", L"Sensors"), Tx(L"IDS_FLY_TAB_VOLTAGES", L"Voltages"), Tx(L"IDS_FLY_TAB_DRIVES", L"Drives"),
-            Tx(L"IDS_FLY_TAB_BLUETOOTH", L"Bluetooth") };
+        m.tabs = { Tx(L"IDS_FLY_TAB_OVERVIEW", L"Overview"), Tx(L"IDS_FLY_TAB_SENSORS", L"Sensors"), Tx(L"IDS_FLY_TAB_VOLTAGES", L"Voltages"), Tx(L"IDS_FLY_TAB_DRIVES", L"Drives") };
+        if (theApp.m_general_data.wireless_bluetooth)
+            m.tabs.push_back(Tx(L"IDS_FLY_TAB_BLUETOOTH", L"Bluetooth"));
         m.no_graph = true;
         if (c.tab == BOARD_TAB_BLUETOOTH)
         {
@@ -1935,8 +1958,11 @@ namespace
         m.net_percent[1] = net.down_speed ? CheckitNetSpeedPercent(net.down_speed.value, theApp.m_link_rx_bps) : 0;
         m.net_color[0] = up;
         m.net_color[1] = down;
-        m.tabs = { Tx(L"IDS_FLY_TAB_LIVE", L"Live"), Tx(L"IDS_FLY_TAB_USAGE", L"Usage"), Tx(L"IDS_FLY_TAB_ADAPTERS", L"Adapters"),
-            Tx(L"IDS_FLY_TAB_WIFI", L"Wi-Fi"), Tx(L"IDS_FLY_TAB_DEVICES", L"Devices") };
+        m.tabs = { Tx(L"IDS_FLY_TAB_LIVE", L"Live"), Tx(L"IDS_FLY_TAB_USAGE", L"Usage"), Tx(L"IDS_FLY_TAB_ADAPTERS", L"Adapters") };
+        if (theApp.m_general_data.wireless_wifi)
+            m.tabs.push_back(Tx(L"IDS_FLY_TAB_WIFI", L"Wi-Fi"));
+        if (theApp.m_general_data.wireless_lan)
+            m.tabs.push_back(Tx(L"IDS_FLY_TAB_DEVICES", L"Devices"));
         m.link = LinkText(IDS_FLY_NETWORK_SETTINGS, L"Network settings");
         m.link_action = LINK_NETWORK_SETTINGS;
         m.no_graph = true;
@@ -2430,7 +2456,8 @@ namespace
         model.device = context.device;
         const int tabs = TabCount(context.device);
         BuildContext c = context;
-        c.tab = tabs > 0 ? (std::max)(0, (std::min)(tabs - 1, context.tab)) : 0;
+        const int shown_tab = tabs > 0 ? (std::max)(0, (std::min)(tabs - 1, context.tab)) : 0;
+        c.tab = LogicalTab(context.device, shown_tab);     //the builders branch on the full tab list
         switch (context.device)
         {
         case DetailDevice::CPU: BuildCpu(model, c); break;
@@ -2442,7 +2469,7 @@ namespace
         case DetailDevice::DISK: BuildDisk(model, c); break;
         default: BuildNet(model, c); break;
         }
-        model.tab = c.tab;
+        model.tab = shown_tab;
         model.name = TxFormat(IDS_FLY_WINDOW_NAME, L"CheckIT – <%1%> details", { DeviceName(context.device) });
         model.identity_color = DeviceColor(context.device, context.light, context.group);
         if (model.capacity < 2)

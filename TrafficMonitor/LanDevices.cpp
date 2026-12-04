@@ -478,7 +478,7 @@ struct CLanDevices::Impl
             || next.last_error != snap.last_error || next.devices.size() != snap.devices.size();
         for (size_t i = 0; !changed && i < next.devices.size(); i++)
             changed = !SameDevice(next.devices[i], snap.devices[i]);
-        next.version = snap.version + (changed ? 1 : 0);
+        next.version = snap.version + ((changed || snap.version == 0) ? 1 : 0);  //the first read always counts
         snap = std::move(next);
     }
 

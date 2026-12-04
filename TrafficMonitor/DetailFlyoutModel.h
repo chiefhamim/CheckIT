@@ -348,6 +348,8 @@ namespace DetailFly
     void BuildBluetoothTab(Model& m, const BuildContext& c);
     void BuildWifiTab(Model& m, const BuildContext& c);
     void BuildDevicesTab(Model& m, const BuildContext& c);
+    // A shown tab (some wireless tabs can be turned off) as its index in the full list, which the constants above use
+    int LogicalTab(DetailDevice device, int tab);
     bool IsWirelessTab(DetailDevice device, int tab);
     uint64_t WirelessVersion(DetailDevice device, int tab);    // changes whenever that tab's data changes
     void WirelessFastPolling(DetailDevice device, int tab, bool open);  // the flyout shows (or left) that tab

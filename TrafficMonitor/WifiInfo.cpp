@@ -690,7 +690,7 @@ struct CWifi::Impl
         s.last_error = last_error;
         s.busy = !actions.empty() || !connecting.empty();
         s.version = snap.version;
-        if (!Same(s, snap))
+        if (!Same(s, snap) || s.version == 0)     //the first read always counts: the tab stops saying "Checking"
             ++s.version;
         snap = std::move(s);
     }

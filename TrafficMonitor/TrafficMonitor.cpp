@@ -108,6 +108,9 @@ void CTrafficMonitorApp::LoadConfig()
     ini.GetStringList(L"general", L"connections_hide", connections_hide, std::vector<std::wstring>{});
     m_general_data.connections_hide.FromVector(connections_hide);
     m_general_data.track_app_usage = ini.GetBool(L"network", L"track_app_usage", true);
+    m_general_data.wireless_bluetooth = ini.GetBool(L"wireless", L"bluetooth", true);
+    m_general_data.wireless_wifi = ini.GetBool(L"wireless", L"wifi", true);
+    m_general_data.wireless_lan = ini.GetBool(L"wireless", L"lan_devices", true);
 
     //Windows10颜色模式设置
     bool is_windows10_light_theme = CWindowsSettingHelper::IsWindows10LightTheme();
@@ -436,6 +439,9 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"general", L"hardware_monitor_item", m_general_data.hardware_monitor_item);
     ini.WriteStringList(L"general", L"connections_hide", m_general_data.connections_hide.ToVector());
     ini.WriteBool(L"network", L"track_app_usage", m_general_data.track_app_usage);
+    ini.WriteBool(L"wireless", L"bluetooth", m_general_data.wireless_bluetooth);
+    ini.WriteBool(L"wireless", L"wifi", m_general_data.wireless_wifi);
+    ini.WriteBool(L"wireless", L"lan_devices", m_general_data.wireless_lan);
 
     //主窗口设置
     ini.WriteInt(L"config", L"transparency", m_cfg_data.m_transparency);

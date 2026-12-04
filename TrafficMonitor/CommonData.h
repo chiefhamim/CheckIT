@@ -506,6 +506,11 @@ struct GeneralSettingData
     StringSet connections_hide;     //用于保存哪些网络要从“选择网络连接”子菜单项中隐藏
 
     bool track_app_usage{ true };   // [network] track_app_usage: network usage per application (NetAppTracker.h, needs elevation)
+    // [wireless] bluetooth / wifi / lan_devices: the pop-up tabs Mainboard > Bluetooth, Network > Wi-Fi and Network >
+    // Devices. Off: the tab is hidden and nothing is read for it.
+    bool wireless_bluetooth{ true };
+    bool wireless_wifi{ true };
+    bool wireless_lan{ true };
 
     bool temperature_fahrenheit{ false };   // [general] temperature_unit = C / F: how every temperature is shown (taskbar, main window, tooltips, flyouts)
     // [general] time_format: how clock times are shown (flyouts, hover cards, copied reports): follow Windows, 12-hour or

@@ -45,6 +45,9 @@ public sealed partial class NetworkPage : Page, ISettingsPage
         (Loc.T("TXT_SETTINGS_OPEN_DATA_DIR", "Open data folder"), "RowHistory"),
         (Loc.T("TXT_SETTINGS_NET_FULL_SCALE", "Network ring full scale"), "RowNetScale"),
         (Loc.T("TXT_SETTINGS_TRACK_APP_USAGE", "Track usage per app"), "RowAppUsage"),
+        (Loc.T("TXT_SETTINGS_WL_BLUETOOTH", "Bluetooth tab"), "RowWlBluetooth"),
+        (Loc.T("TXT_SETTINGS_WL_WIFI", "Wi-Fi tab"), "RowWlWifi"),
+        (Loc.T("TXT_SETTINGS_WL_LAN", "Devices tab"), "RowWlLan"),
     };
 
     private void Localize()
@@ -67,6 +70,13 @@ public sealed partial class NetworkPage : Page, ISettingsPage
         OpenRingsButton.Content = Loc.T("TXT_SETTINGS_OPEN_RINGS", "Change in Readings");
         RowAppUsage.Header = Loc.T("TXT_SETTINGS_TRACK_APP_USAGE", "Track usage per app");
         RowAppUsage.Description = Loc.T("TXT_SETTINGS_TRACK_APP_USAGE_DESC", (string)RowAppUsage.Description);
+        HdrWireless.Text = Loc.T("TXT_SETTINGS_WIRELESS", HdrWireless.Text);
+        RowWlBluetooth.Header = Loc.T("TXT_SETTINGS_WL_BLUETOOTH", (string)RowWlBluetooth.Header);
+        RowWlBluetooth.Description = Loc.T("TXT_SETTINGS_WL_BLUETOOTH_DESC", (string)RowWlBluetooth.Description);
+        RowWlWifi.Header = Loc.T("TXT_SETTINGS_WL_WIFI", (string)RowWlWifi.Header);
+        RowWlWifi.Description = Loc.T("TXT_SETTINGS_WL_WIFI_DESC", (string)RowWlWifi.Description);
+        RowWlLan.Header = Loc.T("TXT_SETTINGS_WL_LAN", (string)RowWlLan.Header);
+        RowWlLan.Description = Loc.T("TXT_SETTINGS_WL_LAN_DESC", (string)RowWlLan.Description);
         ToolTipService.SetToolTip(OpenDataButton, CheckitHost.ConfigDir);
 
         ConnDialog.Title = Loc.T("TXT_TITLE_SELECTION_CONNECTION", "Select the connection to monitor");
@@ -89,6 +99,9 @@ public sealed partial class NetworkPage : Page, ISettingsPage
         _hidden.AddRange(SplitList(ini.Get("general", "connections_hide", "")));
         SelectConnButton.IsEnabled = ShowAllCheck.IsChecked != true;
         AppUsageToggle.IsOn = ini.GetBool("network", "track_app_usage", true);
+        WlBluetoothToggle.IsOn = ini.GetBool("wireless", "bluetooth", true);
+        WlWifiToggle.IsOn = ini.GetBool("wireless", "wifi", true);
+        WlLanToggle.IsOn = ini.GetBool("wireless", "lan_devices", true);
         UpdateHistorySummary(ini);
         UpdateNetScale();
         _loading = false;
@@ -99,6 +112,9 @@ public sealed partial class NetworkPage : Page, ISettingsPage
         ini.Set("general", "show_all_interface", ShowAllCheck.IsChecked == true);
         ini.Set("general", "connections_hide", MergeList(_hidden));
         ini.Set("network", "track_app_usage", AppUsageToggle.IsOn);
+        ini.Set("wireless", "bluetooth", WlBluetoothToggle.IsOn);
+        ini.Set("wireless", "wifi", WlWifiToggle.IsOn);
+        ini.Set("wireless", "lan_devices", WlLanToggle.IsOn);
 
         // CheckIT wrote [usage] last_import_* to config.ini during the import; the window's copy of the file is older,
         // so carry them over instead of writing the old values back
@@ -212,6 +228,8 @@ public sealed partial class NetworkPage : Page, ISettingsPage
     }
 
     private void AppUsage_Toggled(object sender, RoutedEventArgs e) => RaiseChanged();
+
+    private void Wireless_Toggled(object sender, RoutedEventArgs e) => RaiseChanged();
 
     private void ShowAll_Click(object sender, RoutedEventArgs e)
     {

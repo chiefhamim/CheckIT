@@ -964,6 +964,19 @@ void CTrafficMonitorDlg::ApplySettingsData(const MainWndSettingData& main_data, 
     theApp.m_general_data = general_data;
     theApp.SendSettingsToPlugin();
     CNetAppTracker::Instance().SetEnabled(theApp.m_general_data.track_app_usage);    //no-op when unchanged
+    //[wireless] switched on or off: start Bluetooth again, or stop what reads for a hidden tab (Start/Stop are no-ops
+    //when nothing changes; Wi-Fi and devices start again only when their tab shows)
+    if (!theApp.IsRenderTest())
+    {
+        if (theApp.m_general_data.wireless_bluetooth)
+            Bt::CBluetooth::Instance().Start();
+        else
+            Bt::CBluetooth::Instance().Stop();
+        if (!theApp.m_general_data.wireless_wifi)
+            Wifi::CWifi::Instance().Stop();
+        if (!theApp.m_general_data.wireless_lan)
+            Lan::CLanDevices::Instance().Stop();
+    }
 
     CGeneralSettingsDlg::CheckTaskbarDisplayItem();
 
@@ -1675,9 +1688,10 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
     if (!theApp.IsRenderTest())
     {
         Bt::CBluetooth::Instance().SetDataFile(theApp.m_config_dir + L"bluetooth_battery.dat");
-        Bt::CBluetooth::Instance().Start();
-        Wifi::CWifi::Instance().Start();
-        Lan::CLanDevices::Instance().Start();
+        //Bluetooth polls slowly in the background so the battery history has no gaps; Wi-Fi and the network's
+        //devices start the first time their tab shows (WirelessFastPolling). Each can be turned off ([wireless]).
+        if (theApp.m_general_data.wireless_bluetooth)
+            Bt::CBluetooth::Instance().Start();
         //The first GDI+ font lookup reads every installed font: 0.6 s or more on a PC with thousands of fonts. With the
         //floating window hidden the first one came when Settings opened (the skin previews), and the app waited for
         //it. Pay it here, off the UI thread; GDI+ keeps the list for the whole process.
