@@ -288,9 +288,19 @@ What the details flyouts (a click on a taskbar ring) remember. Written at exit l
 | `tab_cpu` | string | `overview` | The CPU flyout's last tab: `overview`, `threads` or `processes`. |
 | `tab_gpu` | string | `overview` | `overview` or `engines`. |
 | `tab_ram` | string | `overview` | `overview`, `modules` or `processes`. |
-| `tab_mb` | string | `overview` | The mainboard flyout: `overview`, `sensors` or `voltages`. |
-| `tab_net` | string | `live` | `live`, `usage` or `adapters`. |
+| `tab_mb` | string | `overview` | The mainboard flyout: `overview`, `sensors`, `voltages`, `drives` or `bluetooth`. |
+| `tab_net` | string | `live` | `live`, `usage`, `adapters`, `wifi` or `devices`. |
 | `usage_chart` | string | `days` | The network usage chart: `days` (last 30), `weeks` (last 12) or `months` (last 12). |
+
+## [wireless]: the wireless tabs (CheckIT 1.0.5)
+
+Settings > Network & usage > Wireless & devices. A tab that is off is hidden, and nothing is read for it.
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `bluetooth` | bool | `true` | Mainboard > Bluetooth. On: Bluetooth is checked every 30 s (every 3 s while the tab shows) so the battery history in `bluetooth_battery.dat` has no gaps. |
+| `wifi` | bool | `true` | Network > Wi-Fi. Read from the first time the tab shows: the connection every 30 s, every 2 s and a network scan every 30 s while the tab shows. |
+| `lan_devices` | bool | `true` | Network > Devices. Read from the first time the tab shows: the neighbour table every 60 s, every 5 s while the tab shows. The ping scan runs only when you press Scan network. |
 
 ## [menu]: the right-click menus (CheckIT)
 

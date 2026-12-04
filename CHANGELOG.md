@@ -1,5 +1,41 @@
 # Changelog
 
+## CheckIT 1.0.5 (4 December 2026)
+
+### New
+
+- **Bluetooth tab** in the mainboard pop-up: turn Bluetooth on or off, connect, disconnect or remove paired devices,
+  choose which headset plays sound, and pair a new device (with the PIN check). Each device's battery is kept as a
+  history (6 hours, 24 hours, 7 days) with the drain rate and the time left, and your low-battery alert is marked on
+  the chart.
+- **Wi-Fi tab** in the network pop-up: the network you are on (signal, band, channel, standard, security, link speed,
+  channel use), its signal over the last 10 minutes, nearby networks with a channel chart that shows the crowded
+  channels, and your saved networks (connect or forget).
+- **Devices tab** in the network pop-up: the devices on your network (router, phones, TVs, a Raspberry Pi) with their
+  maker and when they were last seen, an optional scan that finds the quiet ones, and your Mobile hotspot.
+- **Each wireless tab can be turned off**: Settings > Network & usage > Wireless & devices. A tab that is off is
+  hidden and nothing is read for it. Wi-Fi and the network's devices are only read once you open their tab.
+- **Illustrated user guide**: right-click > User guide now opens an offline guide in your browser, with pictures that
+  point at each ring and each part of the pop-ups, what every number means and where it comes from, and answers to
+  common questions. It follows Windows light and dark mode and has a search box. The full reference
+  (`docs/USER_GUIDE.md`) is still there.
+
+### Fixes
+
+- **GPU usage stuck at 0 %** on PCs with a Ryzen 7000 / 9000 processor and a Radeon card: the taskbar read the idle
+  graphics built into the processor. It now reads the card with the most video memory. A GPU without a load sensor
+  shows "--" instead of 0 %.
+- **Phone batteries are shown as approximate.** Phones tell Windows their battery only in 20 % steps, so a phone at
+  71 % showed as 80 %. Such levels now read "~80%", and the drain estimate (which 20 % jumps cannot give) is replaced
+  by a note. Headphones, mice and keyboards report exact levels and are unchanged.
+- **Settings opens faster.** On PCs with many fonts installed, CheckIT froze for about a second before the Settings
+  app appeared. The font list now loads in the background at start.
+- **Blank or English text in some places.** Some texts were stored where CheckIT never looked for them: the
+  History window's "Sunday" / "Monday" and chart-scale menu items were blank, and parts of the disk pop-up, the
+  hover card and the Settings app stayed in English in Chinese. All CheckIT pop-up and Settings texts are now in
+  `English.ini` and `Simplified_Chinese.ini` for translators.
+- The status pill in the pop-up header ("Normal", "Busy") and the "Copied" chip have their text centred.
+
 ## CheckIT 1.0.4 (3 December 2026)
 
 ### New

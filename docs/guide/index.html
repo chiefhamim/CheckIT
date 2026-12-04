@@ -262,6 +262,7 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
       <div><span class="chip">GPU</span>Load of each engine (3D, video, copy), video memory, clocks, fan and power.</div>
       <div><span class="chip">RAM</span>What is in use, cached and free; each memory module; the apps using the most.</div>
       <div><span class="chip">Mainboard</span>Every temperature and fan; voltages; Bluetooth devices and their batteries.</div>
+      <div><span class="chip">Disks</span>Every drive: model, size, temperature, health, read and write speed, free space.</div>
       <div><span class="chip">Network</span>Live speed, today and history, Wi-Fi, and the devices on your network.</div>
     </div>
     <div class="tip-box" data-f><b>Tip:</b> click any value to copy it. “Copy report” copies the whole page as text, handy when you ask someone for help.</div>
@@ -273,10 +274,11 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
     <p class="intro">Right-click › Settings. The things people change most:</p>
     <div class="tiles">
       <div class="card" data-f><h3>Which rings to show</h3><div class="path">Taskbar › Items shown</div><p>Hide what you don’t need. Fans or any other sensor can become a ring too (Readings).</p></div>
-      <div class="card" data-f><h3>Style</h3><div class="path">Taskbar › Style</div><p>Rings, Tiles, Capsule or Classic, following Windows light and dark mode.</p></div>
+      <div class="card" data-f><h3>Style</h3><div class="path">Taskbar › Style</div><p>Ten styles, from Rings and Tiles to Capsule and Classic, following Windows light and dark mode.</p></div>
       <div class="card" data-f><h3>Colours</h3><div class="path">Readings</div><p>A colour per ring, or let it shift from calm to red with load and heat.</p></div>
       <div class="card" data-f><h3>°C or °F</h3><div class="path">Readings › Temperature unit</div><p>Every temperature in your unit.</p></div>
       <div class="card" data-f><h3>Network adapter</h3><div class="path">Network &amp; usage</div><p>Count one connection (Wi-Fi or Ethernet) or all of them.</p></div>
+      <div class="card" data-f><h3>Wireless tabs</h3><div class="path">Network &amp; usage › Wireless &amp; devices</div><p>Turn the Bluetooth, Wi-Fi or Devices tab off. A tab that is off is hidden and nothing is read for it.</p></div>
       <div class="card" data-f><h3>Alerts</h3><div class="path">General › Alerts</div><p>A notification when a part runs hot, memory fills up or a device battery runs low.</p></div>
     </div>
   </section>
@@ -298,11 +300,14 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
     <details data-f><summary>The taskbar shows the old Classic layout</summary><div class="a">
       <p>A modern style falls back to Classic when it doesn’t fit the room beside the clock, when Direct2D drawing is off, or when the taskbar is vertical. To make room, hide a ring (Taskbar › Items shown), shorten a label, or choose Capsule. <code>error.log</code> in the settings folder names the reason.</p></div></details>
     <details data-f><summary>Clicking a ring doesn’t open anything</summary><div class="a">
-      <p>Turn on Settings › Taskbar › Open the details when I click a reading. The disk ring has no pop-up, and the Classic style opens pop-ups only in Laptop mode.</p></div></details>
+      <p>Turn on Settings › Taskbar › Open the details when I click a reading. The Classic style opens pop-ups only in Laptop mode.</p></div></details>
     <details data-f><summary>The network speed looks wrong</summary><div class="a">
       <p>Choose which connection CheckIT counts in Settings › Network &amp; usage. With “all connections”, a VPN can count the same traffic twice. Remember: MB/s × 8 = Mb/s.</p></div></details>
     <details data-f><summary>My phone’s battery is not exact</summary><div class="a">
       <p>Phones report their battery to Windows over Bluetooth only in 20 % steps, so CheckIT shows “~80%”. Headphones, mice and keyboards report exact levels.</p></div></details>
+    <details data-f><summary>Does CheckIT scan my network or my Bluetooth in the background?</summary><div class="a">
+      <p><b>Wi-Fi and the network’s devices</b> are only read after you open their tab in the network pop-up. The network scan (which pings every address once) runs only when you press <b>Scan network</b>.</p>
+      <p><b>Bluetooth</b> is checked about every 30 seconds so the battery history has no gaps. Turn any of them off in Settings › Network &amp; usage › Wireless &amp; devices.</p></div></details>
     <details data-f><summary>Where are my settings and history stored?</summary><div class="a">
       <p>In <code>config.ini</code> and <code>history_traffic.dat</code>: next to CheckIT.exe for the portable version, otherwise in <code>%AppData%\CheckIT</code>. Settings › General › Keep settings and history in switches between them.</p></div></details>
   </section>
