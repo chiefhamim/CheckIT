@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CheckIT user guide</title>
+<!-- CheckIT's user guide: one offline page (no network, no external files), opened from right-click > User guide.
+     Design: Figma "CheckIT" file, page "User guide v1.5". Pictures in img/ are CheckIT's own render-test output. -->
+<style>
+:root {
+  --popup:#0e0e12; --subtle:#121217; --card:#16161c; --border:#26262e; --border-strong:#33333d;
+  --t-strong:#fafafa; --t-default:#d4d4d8; --t-muted:#8d8d99; --t-faint:#5f5f6b;
+  --accent:#8b93ff; --accent-ink:#0e0e12; --tint:rgba(139,147,255,.14); --tint-soft:rgba(139,147,255,.09);
+  --cpu:#fb7185; --gpu:#4ade80; --ram:#60a5fa; --board:#a78bfa; --down:#fb923c; --up:#facc15; --ok:#34d399;
+  --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme:dark;
+}
+@media (prefers-color-scheme: light) { :root[data-theme="auto"] { --light:1; } }
+:root[data-theme="light"], :root[data-theme="auto"].sys-light {
+  --popup:#ffffff; --subtle:#fafafb; --card:#ffffff; --border:#e7e7ec; --border-strong:#d6d6de;
+  --t-strong:#0a0a0c; --t-default:#27272a; --t-muted:#6b6b76; --t-faint:#a1a1aa;
+  --accent:#4f46e5; --accent-ink:#ffffff; --tint:rgba(79,70,229,.10); --tint-soft:rgba(79,70,229,.07);
+  --cpu:#e11d48; --gpu:#16a34a; --ram:#2563eb; --board:#7c3aed; --down:#ea580c; --up:#ca8a04; --ok:#059669;
+  --shadow:0 10px 30px rgba(15,23,42,.10); color-scheme:light;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:76px; }
+body { margin:0; background:var(--popup); color:var(--t-default); font:15px/1.6 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+kbd { font:500 11px/1 inherit; color:var(--t-muted); border:1px solid var(--border); border-radius:4px; padding:3px 6px; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+
+/* top bar */
+.top { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; padding:12px 24px; background:var(--subtle); border-bottom:1px solid var(--border); }
+.logo { width:28px; height:28px; border-radius:7px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; font-weight:700; }
+.brand { font-weight:600; color:var(--t-strong); } .brand span { font-weight:400; color:var(--t-muted); margin-left:6px; }
+.grow { flex:1; }
+.search { display:flex; align-items:center; gap:8px; width:320px; padding:7px 10px 7px 12px; background:var(--card); border:1px solid var(--border); border-radius:8px; }
+.search:focus-within { border-color:var(--accent); }
+.search input { flex:1; border:0; outline:0; background:transparent; color:var(--t-strong); font:inherit; font-size:13px; }
+.search input::placeholder { color:var(--t-faint); }
+.theme { font:500 13px inherit; color:var(--t-default); background:transparent; border:1px solid var(--border); border-radius:8px; padding:7px 10px; cursor:pointer; }
+.theme:hover { background:var(--card); }
+
+/* layout */
+.wrap { display:flex; min-height:calc(100vh - 57px); }
+nav.side { position:sticky; top:57px; align-self:flex-start; width:264px; flex:none; height:calc(100vh - 57px); overflow:auto; padding:32px 16px 32px 24px; border-right:1px solid var(--border); }
+.side h6 { margin:0 0 6px; font-size:11px; letter-spacing:.06em; color:var(--t-faint); font-weight:600; }
+.side h6 + ul { margin-bottom:22px; }
+.side ul { list-style:none; margin:0; padding:0; }
+.side a { display:block; padding:7px 10px; border-radius:6px; color:var(--t-muted); font-size:13px; }
+.side a:hover { background:var(--tint-soft); text-decoration:none; color:var(--t-strong); }
+.side a.on { background:var(--tint); color:var(--accent); font-weight:600; }
+main { flex:1; min-width:0; padding:48px 64px 64px; }
+.col { max-width:888px; }
+
+/* type */
+.eyebrow { font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--accent); }
+h1 { margin:8px 0 10px; font-size:34px; line-height:1.2; color:var(--t-strong); letter-spacing:-.01em; }
+.lead { font-size:16px; color:var(--t-muted); margin:0; max-width:820px; }
+section { margin-top:56px; }
+h2 { display:flex; align-items:center; gap:10px; margin:0 0 8px; font-size:22px; color:var(--t-strong); }
+h2 .no { font-size:13px; font-weight:700; color:var(--accent); background:var(--tint); border-radius:6px; padding:2px 8px; }
+.intro { color:var(--t-muted); margin:0 0 18px; max-width:820px; }
+h3 { margin:0; font-size:15px; color:var(--t-strong); }
+
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; }
+.panel { background:var(--subtle); border:1px solid var(--border); border-radius:12px; padding:28px 24px 22px; }
+
+/* 1: annotated taskbar */
+.tb { position:relative; margin:0 auto; max-width:768px; padding:52px 0; }
+.tb img { display:block; width:100%; border-radius:6px; }
+.pin { position:absolute; left:var(--x); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; pointer-events:none; }
+.pin.up { top:0; } .pin.down { bottom:0; flex-direction:column-reverse; }
+.pin .tag { pointer-events:auto; display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:12px; font-weight:600; color:var(--t-strong); background:var(--card); border:1px solid var(--border-strong); border-radius:999px; padding:4px 10px 4px 5px; box-shadow:var(--shadow); cursor:default; }
+.pin .stem { width:1px; height:30px; background:var(--accent); opacity:.6; }
+.pin .tip { width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--popup); }
+.num { flex:none; width:18px; height:18px; border-radius:50%; background:var(--accent); color:var(--accent-ink); display:inline-grid; place-items:center; font-size:10px; font-weight:700; }
+.num.soft { background:var(--tint); color:var(--accent); }
+.legend { display:grid; grid-template-columns:1fr 1fr; gap:14px 24px; margin-top:22px; }
+.legend > div { display:flex; gap:10px; }
+.legend p { margin:2px 0 0; font-size:13px; color:var(--t-muted); }
+.is-hot .tag, .legend .is-hot h3 { color:var(--accent); }
+.legend .is-hot .num.soft { background:var(--accent); color:var(--accent-ink); }
+
+/* 2: actions */
+.trio { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.trio .card { padding:20px; }
+.chip { display:inline-block; font-size:12px; font-weight:600; color:var(--accent); background:var(--tint); border-radius:6px; padding:2px 8px; margin-bottom:10px; }
+.trio p, .readings p { margin:6px 0 0; font-size:13px; color:var(--t-muted); }
+
+/* 3: readings */
+.readings { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+.readings .card { padding:20px; }
+.readings h3 { display:flex; align-items:center; gap:8px; font-size:16px; }
+.dot { width:10px; height:10px; border-radius:50%; background:var(--c); }
+.readings .what { color:var(--t-default); }
+dl.facts { margin:12px 0 0; }
+dl.facts div { display:flex; gap:12px; padding:7px 0; border-top:1px solid var(--border); font-size:12px; }
+dl.facts dt { width:78px; flex:none; color:var(--t-faint); font-weight:500; }
+dl.facts dd { margin:0; color:var(--t-default); }
+.why { margin-top:12px; background:var(--tint-soft); border-radius:8px; padding:12px 14px; font-size:12px; }
+.why b { display:block; color:var(--accent); margin-bottom:2px; }
+
+/* 4: annotated pop-up */
+.tour { display:grid; grid-template-columns:minmax(0,440px) 1fr; gap:40px; align-items:start; }
+.shot { position:relative; }
+.shot img { display:block; width:100%; border-radius:12px; box-shadow:var(--shadow); }
+.hot { position:absolute; left:var(--l); top:var(--t); width:var(--w); height:var(--h); border:1.5px solid var(--accent); border-radius:8px; background:var(--tint-soft); transition:background .15s, box-shadow .15s; }
+.hot .num { position:absolute; top:-10px; right:-10px; box-shadow:0 0 0 2px var(--popup), 0 2px 6px rgba(0,0,0,.35); }
+.hot.left .num { right:auto; left:-10px; }
+.hot.is-hot { background:var(--tint); box-shadow:0 0 0 4px var(--tint); }
+.steps { display:flex; flex-direction:column; gap:10px; }
+.step { display:flex; gap:10px; padding:10px 14px 10px 10px; border-radius:10px; background:var(--card); border:1px solid var(--border-strong); cursor:default; transition:border-color .15s; }
+.step p { margin:1px 0 0; font-size:12px; color:var(--t-muted); }
+.step.is-hot { border-color:var(--accent); }
+.tabs { margin-top:22px; display:grid; gap:10px; }
+.tabs div { display:flex; gap:12px; align-items:baseline; font-size:13px; }
+.tabs .chip { width:96px; text-align:left; margin:0; flex:none; }
+.tip-box { margin-top:12px; background:var(--tint-soft); border-radius:8px; padding:12px 14px; font-size:13px; } .tip-box b { color:var(--accent); }
+
+/* 5: settings tiles */
+.tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.tiles .card { padding:16px; }
+.tiles .path { font-size:12px; font-weight:500; color:var(--accent); margin-top:2px; }
+.tiles p { margin:4px 0 0; font-size:12px; color:var(--t-muted); }
+
+/* 6: FAQ */
+details { background:var(--card); border:1px solid var(--border); border-radius:10px; margin-bottom:10px; }
+summary { list-style:none; display:flex; align-items:center; gap:8px; padding:14px 18px; cursor:pointer; font-weight:600; color:var(--t-strong); font-size:14px; }
+summary::-webkit-details-marker { display:none; }
+summary::after { content:"+"; margin-left:auto; color:var(--t-muted); font-weight:500; font-size:18px; line-height:1; }
+details[open] summary::after { content:"−"; }
+details .a { padding:0 18px 16px; font-size:13px; color:var(--t-muted); }
+details .a p { margin:0 0 8px; } details .a ul { margin:0 0 8px; padding-left:18px; } details .a b { color:var(--t-default); }
+
+footer { margin-top:56px; padding-top:24px; border-top:1px solid var(--border); display:flex; gap:16px; font-size:12px; color:var(--t-faint); }
+footer .grow { flex:1; }
+.none { display:none; padding:24px; text-align:center; color:var(--t-muted); }
+mark { background:var(--tint); color:inherit; border-radius:3px; }
+.hidden { display:none !important; }
+
+/* light / dark pictures */
+.pic-light { display:none !important; }
+:root[data-theme="light"] .pic-light, :root.sys-light[data-theme="auto"] .pic-light { display:block !important; }
+:root[data-theme="light"] .pic-dark, :root.sys-light[data-theme="auto"] .pic-dark { display:none !important; }
+
+@media (max-width:1100px) { main { padding:40px 32px; } .tour { grid-template-columns:1fr; } .shot { max-width:420px; } }
+@media (max-width:860px) {
+  nav.side { display:none; } .search { width:auto; flex:1; } .brand span { display:none; }
+  .legend, .readings, .trio, .tiles { grid-template-columns:1fr; }
+  .pin .tag span.lbl { display:none; } .pin .tag { padding:3px; }
+}
+@media print { .top, nav.side { display:none; } main { padding:0; } details { break-inside:avoid; } details:not([open]) .a { display:block; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">C</div>
+  <div class="brand">CheckIT<span>User guide</span></div>
+  <div class="grow"></div>
+  <label class="search"><span aria-hidden="true" style="color:var(--t-muted)">⌕</span>
+    <input id="q" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off"><kbd>Ctrl K</kbd></label>
+  <button class="theme" id="theme" type="button" title="Theme: follow Windows, light or dark">◐ Auto</button>
+</header>
+
+<div class="wrap">
+<nav class="side" aria-label="Contents">
+  <h6>GET STARTED</h6>
+  <ul>
+    <li><a href="#glance">Your taskbar at a glance</a></li>
+    <li><a href="#actions">Click, hover, right-click</a></li>
+    <li><a href="#numbers">What the numbers mean</a></li>
+    <li><a href="#popups">The details pop-ups</a></li>
+    <li><a href="#yours">Make it yours</a></li>
+    <li><a href="#faq">Questions &amp; fixes</a></li>
+  </ul>
+  <h6>REFERENCE</h6>
+  <ul>
+    <li><a href="../USER_GUIDE.md">Every setting, in detail</a></li>
+    <li><a href="../SETTINGS_REFERENCE.md">Settings files &amp; keys</a></li>
+    <li><a href="../../CHANGELOG.md">What’s new</a></li>
+  </ul>
+</nav>
+
+<main><div class="col">
+  <div class="eyebrow">HOW CHECKIT WORKS</div>
+  <h1>Your PC’s vital signs, right in the taskbar</h1>
+  <p class="lead">CheckIT reads your processor, graphics card, memory, network and sensors every second and shows them next to the clock. This guide explains what every ring and number means, where it comes from, and how to make it show exactly what you care about.</p>
+  <div class="none" id="none">Nothing in this guide matches “<span id="qtext"></span>”. Try a shorter word, or look in <a href="../USER_GUIDE.md">every setting, in detail</a>.</div>
+
+  <!-- 1 -->
+  <section id="glance" data-s>
+    <h2><span class="no">1</span>Your taskbar at a glance</h2>
+    <p class="intro">Each ring is one part of your PC. The number inside is how busy it is; the line under the name is its temperature and speed. Colours shift from calm to red as the load or heat rises.</p>
+    <div class="panel">
+      <div class="tb" id="tb">
+        <img class="pic-dark" src="img/taskbar-dark.png" alt="CheckIT's Rings style in the taskbar: network, CPU, RAM, GPU, disk, mainboard and today's traffic">
+        <img class="pic-light" src="img/taskbar-light.png" alt="">
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="actions" data-s>
+    <h2><span class="no">2</span>Click, hover, right-click</h2>
+    <div class="trio">
+      <div class="card" data-f><span class="chip">Click</span><h3>Open the details</h3><p>Click any ring to open its pop-up: graphs, every sensor, the busiest apps. Click again or press Esc to close it.</p></div>
+      <div class="card" data-f><span class="chip">Hover</span><h3>Peek at a summary</h3><p>Rest the pointer on a ring for a small card with its key numbers. Nothing to click.</p></div>
+      <div class="card" data-f><span class="chip">Right-click</span><h3>Everything else</h3><p>Settings, the taskbar style, which rings to show, this guide, and Exit. The keyboard works too: Shift+F10 or the Menu key.</p></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="numbers" data-s>
+    <h2><span class="no">3</span>What the numbers mean</h2>
+    <p class="intro">Every reading has a source, an update rate and a precision. Here is each one in plain words, so you know how far to trust it.</p>
+    <div class="readings">
+      <div class="card" data-f><h3><span class="dot" style="--c:var(--cpu)"></span>CPU usage</h3>
+        <p class="what">How much of the time your processor’s cores were busy in the last second.</p>
+        <dl class="facts"><div><dt>Source</dt><dd>Windows. A processor has no “usage” sensor: every app, Task Manager included, gets this number from Windows.</dd></div><div><dt>Updates</dt><dd>Every second</dd></div><div><dt>Precision</dt><dd>Whole percent</dd></div></dl>
+        <div class="why"><b>Why is Task Manager higher?</b>Task Manager also counts boost speed: a core running at 5 GHz on a 3.9 GHz chip counts as more than “busy”, so under load it reads up to a third higher. CheckIT can show either. Settings › General › CPU usage source.</div></div>
+      <div class="card" data-f><h3><span class="dot" style="--c:var(--board)"></span>Temperatures</h3>
+        <p class="what">The heat of the CPU, graphics card, memory, drives and mainboard, read from the chips’ own sensors.</p>
+        <dl class="facts"><div><dt>Source</dt><dd>Hardware sensors, read with LibreHardwareMonitor</dd></div><div><dt>Updates</dt><dd>Every second (a CPU sensor itself may refresh every 1–2 s)</dd></div><div><dt>Precision</dt><dd>0.1 °C to 1 °C, depending on the chip</dd></div></dl>
+        <div class="why"><b>Only dashes?</b>CPU, mainboard and memory temperatures need administrator rights and the PawnIO driver. See <a href="#faq-temps">Questions &amp; fixes</a>.</div></div>
+      <div class="card" data-f><h3><span class="dot" style="--c:var(--gpu)"></span>GPU usage</h3>
+        <p class="what">How busy the graphics card is: games, video, the desktop itself.</p>
+        <dl class="facts"><div><dt>Source</dt><dd>The graphics driver: the same numbers nvidia-smi and AMD Adrenalin show</dd></div><div><dt>Updates</dt><dd>Every second</dd></div><div><dt>Precision</dt><dd>Whole percent</dd></div></dl></div>
+      <div class="card" data-f><h3><span class="dot" style="--c:var(--ram)"></span>RAM</h3>
+        <p class="what">Memory in use by apps and Windows. Cached files are not counted: Windows frees them the moment an app needs room.</p>
+        <dl class="facts"><div><dt>Source</dt><dd>Windows memory manager (the same “In use” as Task Manager)</dd></div><div><dt>Updates</dt><dd>Every second</dd></div><div><dt>Precision</dt><dd>Exact</dd></div></dl></div>
+      <div class="card" data-f><h3><span class="dot" style="--c:var(--down)"></span>Network speed</h3>
+        <p class="what">Data moving through your connection right now, in bytes per second.</p>
+        <dl class="facts"><div><dt>Source</dt><dd>Your network adapter’s own counters</dd></div><div><dt>Updates</dt><dd>Every second</dd></div><div><dt>Precision</dt><dd>Exact</dd></div></dl>
+        <div class="why"><b>Slower than my internet plan?</b>Plans are sold in megabits (Mb/s); CheckIT shows megabytes (MB/s). Multiply by 8: 12.5 MB/s is 100 Mb/s.</div></div>
+      <div class="card" data-f><h3><span class="dot" style="--c:var(--ok)"></span>Device batteries</h3>
+        <p class="what">Headphones, mice and phones connected over Bluetooth.</p>
+        <dl class="facts"><div><dt>Source</dt><dd>What the device tells Windows</dd></div><div><dt>Updates</dt><dd>About every 30 s; every 3 s while the pop-up is open</dd></div><div><dt>Precision</dt><dd>Exact for most devices; phones only in 20 % steps</dd></div></dl>
+        <div class="why"><b>Why “~80%” for my phone?</b>Over Bluetooth, phones only report 0, 20, 40, 60, 80 or 100 %. CheckIT marks such a level with “~” and leaves out drain estimates, so it never looks more exact than it is.</div></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="popups" data-s>
+    <h2><span class="no">4</span>The details pop-ups</h2>
+    <p class="intro">Click a ring and its pop-up opens above it. Point at a numbered step to see where it is.</p>
+    <div class="tour">
+      <div class="shot" id="shot">
+        <img class="pic-dark" src="img/popup-cpu-dark.png" alt="The CPU pop-up: tiles, a live usage graph, threads, power and processor details">
+        <img class="pic-light" src="img/popup-cpu-light.png" alt="">
+      </div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div class="tabs" data-f>
+      <div><span class="chip">CPU</span>Usage graph, temperature, clock and power; every core and thread; the apps using the most.</div>
+      <div><span class="chip">GPU</span>Load of each engine (3D, video, copy), video memory, clocks, fan and power.</div>
+      <div><span class="chip">RAM</span>What is in use, cached and free; each memory module; the apps using the most.</div>
+      <div><span class="chip">Mainboard</span>Every temperature and fan; voltages; Bluetooth devices and their batteries.</div>
+      <div><span class="chip">Network</span>Live speed, today and history, Wi-Fi, and the devices on your network.</div>
+    </div>
+    <div class="tip-box" data-f><b>Tip:</b> click any value to copy it. “Copy report” copies the whole page as text, handy when you ask someone for help.</div>
+  </section>
+
+  <!-- 5 -->
+  <section id="yours" data-s>
+    <h2><span class="no">5</span>Make it yours</h2>
+    <p class="intro">Right-click › Settings. The things people change most:</p>
+    <div class="tiles">
+      <div class="card" data-f><h3>Which rings to show</h3><div class="path">Taskbar › Items shown</div><p>Hide what you don’t need. Fans or any other sensor can become a ring too (Readings).</p></div>
+      <div class="card" data-f><h3>Style</h3><div class="path">Taskbar › Style</div><p>Rings, Tiles, Capsule or Classic, following Windows light and dark mode.</p></div>
+      <div class="card" data-f><h3>Colours</h3><div class="path">Readings</div><p>A colour per ring, or let it shift from calm to red with load and heat.</p></div>
+      <div class="card" data-f><h3>°C or °F</h3><div class="path">Readings › Temperature unit</div><p>Every temperature in your unit.</p></div>
+      <div class="card" data-f><h3>Network adapter</h3><div class="path">Network &amp; usage</div><p>Count one connection (Wi-Fi or Ethernet) or all of them.</p></div>
+      <div class="card" data-f><h3>Alerts</h3><div class="path">General › Alerts</div><p>A notification when a part runs hot, memory fills up or a device battery runs low.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section id="faq" data-s>
+    <h2><span class="no">6</span>Questions &amp; fixes</h2>
+    <details id="faq-temps" data-f><summary>Temperatures show dashes (--)</summary><div class="a">
+      <p>GPU and drive temperatures work as they are. <b>CPU, mainboard and memory</b> temperatures need two things:</p>
+      <ul><li>The free <b>PawnIO</b> driver from <a href="https://pawnio.eu">pawnio.eu</a>. CheckIT does not install drivers itself.</li>
+      <li><b>Administrator rights.</b> Settings › General › Start-up method › Task schedule starts CheckIT with them at sign-in, without a prompt.</li></ul>
+      <p>Also check that the part is ticked under Settings › General › Read sensors for. The pop-up says which readings are missing and why.</p></div></details>
+    <details data-f><summary>A number is different from another app</summary><div class="a">
+      <p>Usually both are right and measure different things:</p>
+      <ul><li><b>CPU usage:</b> Task Manager adds boost speed, so it reads higher under load. Switch with Settings › General › CPU usage source.</li>
+      <li><b>CPU temperature:</b> processors have several sensors. Pick the one you want in Settings › General › CPU temperature sensor.</li>
+      <li><b>Network:</b> CheckIT shows bytes (MB/s); speed tests show bits (Mb/s), 8 times larger.</li>
+      <li><b>Timing:</b> apps sample at different moments, so a fast-changing value can differ for a second.</li></ul></div></details>
+    <details data-f><summary>The taskbar shows the old Classic layout</summary><div class="a">
+      <p>A modern style falls back to Classic when it doesn’t fit the room beside the clock, when Direct2D drawing is off, or when the taskbar is vertical. To make room, hide a ring (Taskbar › Items shown), shorten a label, or choose Capsule. <code>error.log</code> in the settings folder names the reason.</p></div></details>
+    <details data-f><summary>Clicking a ring doesn’t open anything</summary><div class="a">
+      <p>Turn on Settings › Taskbar › Open the details when I click a reading. The disk ring has no pop-up, and the Classic style opens pop-ups only in Laptop mode.</p></div></details>
+    <details data-f><summary>The network speed looks wrong</summary><div class="a">
+      <p>Choose which connection CheckIT counts in Settings › Network &amp; usage. With “all connections”, a VPN can count the same traffic twice. Remember: MB/s × 8 = Mb/s.</p></div></details>
+    <details data-f><summary>My phone’s battery is not exact</summary><div class="a">
+      <p>Phones report their battery to Windows over Bluetooth only in 20 % steps, so CheckIT shows “~80%”. Headphones, mice and keyboards report exact levels.</p></div></details>
+    <details data-f><summary>Where are my settings and history stored?</summary><div class="a">
+      <p>In <code>config.ini</code> and <code>history_traffic.dat</code>: next to CheckIT.exe for the portable version, otherwise in <code>%AppData%\CheckIT</code>. Settings › General › Keep settings and history in switches between them.</p></div></details>
+  </section>
+
+  <footer><span class="grow">CheckIT user guide · works offline</span><a href="../USER_GUIDE.md">Every setting, in detail ›</a></footer>
+</div></main>
+</div>
+
+<script>
+// Callouts. Positions are fractions of the pictures (CheckIT's render-test output, the same layout light and dark).
+const RINGS = [ // taskbar_rings_*_192_all.png, 1349 x 96: centre of each group
+  [49,  'Upload & download', 'How fast data is moving right now. The outer arc is upload, the inner arc download.'],
+  [198, 'Total speed',       'Upload and download together, for a quick “is something using my internet?”'],
+  [344, 'CPU',               'Ring: how busy the processor is. Below: its temperature and current clock speed.'],
+  [515, 'RAM',               'Ring: how much memory is in use. Below: the memory modules’ temperature.'],
+  [696, 'GPU',               'Ring: how busy the graphics card is. Below: its temperature and clock speed.'],
+  [868, 'Disk',              'Ring: how busy the drive is (reading or writing). Below: its temperature.'],
+  [1042,'Mainboard',         'A thermometer for the motherboard’s own sensor. It turns red if the case is getting hot.'],
+  [1261,'Today’s traffic',   'Everything downloaded and uploaded since midnight.'],
+];
+const SPOTS = [ // flyout_cpu_overview_*_144_full.png, 900 x 975: element boxes
+  [665,35,770,68,  'Health',       'Normal, Busy or Hot at a glance. The pin beside it keeps the pop-up open.', true],
+  [25,115,396,161, 'Tabs',         'Switch pages. The last one you used is remembered.'],
+  [25,187,876,275, 'Key numbers',  'Usage, temperature, clock and power. Click one to copy it.'],
+  [25,295,876,536, 'Live graph',   'The last 60 seconds, with minimum, average and peak.'],
+  [25,556,423,656, 'Every thread', 'One square per thread, coloured by load. Hover for details.'],
+  [542,915,709,958,'Copy report',  'The whole page as text, ready to paste when asking for help.'],
+];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+function pair(a, b) { // hovering or focusing either one lights up both
+  for (const [x, y] of [[a, b], [b, a]]) {
+    x.addEventListener('mouseenter', () => { x.classList.add('is-hot'); y.classList.add('is-hot'); });
+    x.addEventListener('mouseleave', () => { x.classList.remove('is-hot'); y.classList.remove('is-hot'); });
+  }
+}
+const tb = document.getElementById('tb'), legend = document.getElementById('legend');
+RINGS.forEach(([x, name, text], i) => {
+  const pin = el('div', 'pin ' + (i % 2 ? 'down' : 'up'), `<span class="tag" tabindex="0"><span class="num">${i + 1}</span><span class="lbl">${esc(name)}</span></span><span class="stem"></span><span class="tip"></span>`);
+  pin.style.setProperty('--x', (x / 1349 * 100).toFixed(2) + '%');
+  tb.appendChild(pin);
+  const row = el('div', null, `<span class="num soft">${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div>`);
+  row.dataset.f = ''; legend.appendChild(row);
+  pair(pin, row);
+});
+const shot = document.getElementById('shot'), steps = document.getElementById('steps');
+SPOTS.forEach(([x1, y1, x2, y2, name, text, left], i) => {
+  const h = el('div', 'hot' + (left ? ' left' : ''), `<span class="num">${i + 1}</span>`);
+  const pad = 4;
+  h.style.setProperty('--l', ((x1 - pad) / 900 * 100) + '%'); h.style.setProperty('--t', ((y1 - pad) / 975 * 100) + '%');
+  h.style.setProperty('--w', ((x2 - x1 + 2 * pad) / 900 * 100) + '%'); h.style.setProperty('--h', ((y2 - y1 + 2 * pad) / 975 * 100) + '%');
+  shot.appendChild(h);
+  const s = el('div', 'step', `<span class="num">${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div>`);
+  s.tabIndex = 0; steps.appendChild(s);
+  pair(h, s);
+});
+
+// Theme: Auto (Windows) / Light / Dark, remembered
+const root = document.documentElement, btn = document.getElementById('theme');
+const mq = matchMedia('(prefers-color-scheme: light)');
+const MODES = ['auto', 'light', 'dark'], LABEL = { auto: '◐ Auto', light: '☀ Light', dark: '☾ Dark' };
+function applyTheme(m) { root.dataset.theme = m; root.classList.toggle('sys-light', mq.matches); btn.textContent = LABEL[m]; }
+let mode = 'auto'; try { mode = localStorage.getItem('checkit-guide-theme') || 'auto'; } catch (e) {}
+applyTheme(mode); mq.addEventListener('change', () => applyTheme(mode));
+btn.addEventListener('click', () => { mode = MODES[(MODES.indexOf(mode) + 1) % 3]; applyTheme(mode); try { localStorage.setItem('checkit-guide-theme', mode); } catch (e) {} });
+
+// Sidebar: the section in view
+const links = [...document.querySelectorAll('.side a[href^="#"]')];
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-80px 0px -65% 0px' });
+document.querySelectorAll('section[data-s]').forEach(s => io.observe(s));
+
+// Search: hides what does not match, opens matching answers, marks the words
+const q = document.getElementById('q'), none = document.getElementById('none');
+function unmark(n) { n.querySelectorAll('mark').forEach(m => m.replaceWith(m.textContent)); n.normalize(); }
+function mark(n, word) {
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); const hits = [];
+  while (w.nextNode()) { const t = w.currentNode; const i = t.data.toLowerCase().indexOf(word); if (i >= 0 && !t.parentElement.closest('script,style')) hits.push([t, i]); }
+  for (const [t, i] of hits) { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + word.length); const m = document.createElement('mark'); r.surroundContents(m); }
+}
+q.addEventListener('input', () => {
+  const word = q.value.trim().toLowerCase(); const main = document.querySelector('main');
+  unmark(main); let any = false;
+  document.querySelectorAll('section[data-s]').forEach(sec => {
+    const items = [...sec.querySelectorAll('[data-f]')];
+    const headHit = word && sec.querySelector('h2').textContent.toLowerCase().includes(word);
+    let shown = 0;
+    items.forEach(it => { const hit = !word || headHit || it.textContent.toLowerCase().includes(word); it.classList.toggle('hidden', !hit); if (hit) shown++; if (it.tagName === 'DETAILS') it.open = !!word && hit; });
+    const vis = !word || headHit || shown > 0; sec.classList.toggle('hidden', !vis); if (vis && word) any = true;
+  });
+  document.querySelectorAll('.lead,.eyebrow,h1').forEach(n => n.classList.toggle('hidden', !!word));
+  none.style.display = word && !any ? 'block' : 'none'; document.getElementById('qtext').textContent = q.value;
+  if (word.length >= 2) mark(main, word);
+});
+addEventListener('keydown', e => {
+  if ((e.ctrlKey && e.key.toLowerCase() === 'k') || (e.key === '/' && document.activeElement !== q)) { e.preventDefault(); q.focus(); q.select(); }
+  else if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; q.dispatchEvent(new Event('input')); q.blur(); }
+});
+</script>
+</body>
+</html>

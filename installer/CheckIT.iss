@@ -99,6 +99,7 @@ Source: "{#SrcDir}\skins\*";    DestDir: "{app}\skins";    Flags: ignoreversion 
 Source: "{#Root}\docs\USER_GUIDE.md";         DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "{#Root}\docs\SETTINGS_REFERENCE.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "{#Root}\docs\images\*";              DestDir: "{app}\docs\images"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Root}\docs\guide\*";               DestDir: "{app}\docs\guide"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Root}\LICENSE";                    DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\LICENSE_CN";                 DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\CHANGELOG.md";               DestDir: "{app}"; Flags: ignoreversion

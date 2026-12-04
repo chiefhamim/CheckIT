@@ -37,6 +37,7 @@ Copy-Item "$src\skins" "$stage\skins" -Recurse
 New-Item -ItemType Directory -Force "$stage\docs", "$stage\licenses" | Out-Null
 Copy-Item "$root\docs\USER_GUIDE.md", "$root\docs\SETTINGS_REFERENCE.md" "$stage\docs"
 Copy-Item "$root\docs\images" "$stage\docs\images" -Recurse
+Copy-Item "$root\docs\guide" "$stage\docs\guide" -Recurse
 Copy-Item "$root\LICENSE", "$root\LICENSE_CN", "$root\CHANGELOG.md", "$here\THIRD-PARTY-NOTICES.txt" $stage
 Copy-Item "$root\third_party\lhm-0.9.6\licenses\HidSharp-LICENSE.txt" "$stage\licenses"
 
