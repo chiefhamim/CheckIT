@@ -1678,6 +1678,19 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
         Bt::CBluetooth::Instance().Start();
         Wifi::CWifi::Instance().Start();
         Lan::CLanDevices::Instance().Start();
+        //The first GDI+ font lookup reads every installed font: 0.6 s or more on a PC with thousands of fonts. With the
+        //floating window hidden the first one came when Settings opened (the skin previews), and the app waited for
+        //it. Pay it here, off the UI thread; GDI+ keeps the list for the whole process.
+        m_font_warmup = std::thread([]
+        {
+            Gdiplus::FontFamily family(L"Segoe UI");
+            Gdiplus::Font font(&family, 12.0f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+            Gdiplus::Bitmap bitmap(16, 16, PixelFormat32bppPARGB);
+            Gdiplus::Graphics graphics(&bitmap);
+            Gdiplus::SolidBrush brush(Gdiplus::Color(255, 0, 0, 0));
+            graphics.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+            graphics.DrawString(L"0", 1, &font, Gdiplus::PointF(0.0f, 0.0f), &brush);
+        });
     }
 
     // 设置此对话框的图标。  当应用程序主窗口不是对话框时，框架将自动
@@ -3205,6 +3218,8 @@ void CTrafficMonitorDlg::OnDestroy()
     Bt::CBluetooth::Instance().Stop();
     Wifi::CWifi::Instance().Stop();
     Lan::CLanDevices::Instance().Stop();
+    if (m_font_warmup.joinable())
+        m_font_warmup.join();       //before GdiplusShutdown (ExitInstance)
     if (m_uia_root != nullptr)
     {
         m_uia_root->Disconnect();
