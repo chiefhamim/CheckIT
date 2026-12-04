@@ -108,6 +108,16 @@ Source: "{#Root}\third_party\lhm-0.9.6\licenses\HidSharp-LICENSE.txt"; DestDir: 
 ; Microsoft Visual C++ runtime installer: extracted to {tmp} and run only when needed (see PrepareToInstall)
 Source: "redist\vc_redist.x64.exe"; Flags: dontcopy
 
+[InstallDelete]
+; Settings app files of 1.0.0 that later builds no longer ship; left behind, they override CheckIT.Settings.pri and
+; the Settings app crashes on open (CoreMessagingXP / Microsoft.UI.Xaml, seen upgrading 1.0.0 -> 1.0.3)
+Type: files; Name: "{app}\Settings\resources.pri"
+Type: files; Name: "{app}\Settings\*.xbf"
+Type: files; Name: "{app}\Settings\Pages\*.xbf"
+Type: files; Name: "{app}\Settings\Styles\*.xbf"
+Type: files; Name: "{app}\Settings\Controls\*.xbf"
+Type: files; Name: "{app}\Settings\runtimes\win-x64\native\WebView2Loader.dll"
+
 [INI]
 ; Program Files is read-only for normal processes: settings and history always go to %APPDATA%\CheckIT
 Filename: "{app}\global_cfg.ini"; Section: "config"; Key: "portable_mode"; String: "false"
