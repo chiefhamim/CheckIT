@@ -25,7 +25,8 @@ function Find-Tool($patterns) {
 $msbuild  = Find-Tool @("C:\Program Files*\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\MSBuild.exe")
 $iscc     = Find-Tool @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "C:\Program Files*\Inno Setup 6\ISCC.exe")
 $signtool = Find-Tool @("C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe")
-$dotnet   = "C:\Program Files\dotnet\dotnet.exe"
+# The Settings app targets .NET 10: CHECKIT_DOTNET can point at an SDK outside Program Files (dotnet-install.ps1)
+$dotnet   = if ($env:CHECKIT_DOTNET) { $env:CHECKIT_DOTNET } else { "C:\Program Files\dotnet\dotnet.exe" }
 
 if (-not $SkipCompile) {
     # The pre-build step (print_compile_time.bat) fails with 9009 when this variable is set
