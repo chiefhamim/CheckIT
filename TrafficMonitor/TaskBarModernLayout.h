@@ -34,13 +34,20 @@ public:
     };
     static constexpr int MAX_TIGHTEN_LEVEL = 4;
     static constexpr int NO_BOARD_LABEL_LEVEL = 3;  // from this level on the mainboard ring has no label
-    // Hard width rule: no style is ever wider than the classic layout of the same items + 10 % (FAN / SENSOR groups add their
+    // Hard width rule: no style is ever wider than the classic layout of the same items + 10 % (lite build: + 25 %; FAN / SENSOR groups add their
     // own width, see CheckitRings.h), nor wider than the room beside the taskbar buttons (CTaskBarDlg::GetAvailableWidth).
     // A style that does not fit even at the last tighten level falls back to Classic.
     // 10 % (was 8 % up to 1.1) leaves room for the Figma "Premium pass v1.2" 6 px ring-to-text gap in Rings.
+    // The lite build (1.0.6): 25 %. Without the temperature columns its classic layout is much narrower (210 px at 96 DPI
+    // for network, CPU, GPU and memory), so 10 % left Rings, Capsule, Bars and Meter no room for the fourth reading (Rings
+    // needs 249 px there, up to 24.3 % over classic across the render test's DPIs and data sets).
+#ifdef WITHOUT_TEMPERATURE
+    static constexpr int WIDTH_ALLOWANCE_PERCENT = 25;
+#else
     static constexpr int WIDTH_ALLOWANCE_PERCENT = 10;
+#endif
     static int GetWidthAllowancePercent(int style) { (void)style; return WIDTH_ALLOWANCE_PERCENT; }
-    // round(classic x 1.08)
+    // round(classic x (100 + allowance) / 100)
     static int GetMaxWidth(int classic_width, int dpi = 96, int style = -1)
     {
         (void)dpi;

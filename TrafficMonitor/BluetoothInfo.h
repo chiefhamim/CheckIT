@@ -16,7 +16,7 @@ namespace Bt
 
     struct Device
     {
-        std::wstring address;           // 12 upper-case hex digits, "7CE91397A212": the stable key
+        std::wstring address;           // 12 upper-case hex digits, "A1B2C3D4E5F6": the stable key
         std::wstring name;              // "soundcore Liberty 5"
         Kind kind{ Kind::Other };
         bool connected{};

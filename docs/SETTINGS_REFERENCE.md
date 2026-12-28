@@ -262,7 +262,7 @@ the log; a reading CheckIT does not have is an empty cell. See `TrafficMonitor/R
 | `enabled` | bool | `false` | Write the log. The menu's start/stop toggle changes this key. |
 | `interval_s` | int | `5` | Seconds between two lines, 1 to 3600. |
 | `folder` | string | empty | Folder of the log files. Empty means `logs` next to `config.ini`. |
-| `columns` | string | `all` | Set on **Settings > Logging > What to log** (every box checked, or none, writes `all`). `all`, or a comma separated list of: `up`, `down`, `today_up`, `today_down` (bytes/s and bytes), `cpu`, `cpu_clock` (GHz), `cpu_temp`, `gpu`, `gpu_temp`, `ram`, `ram_used` (bytes), `ram_temp`, `disk`, `disk_temp`, `board_temp`, `fans` (`name=rpm;...`). `time` is always the first column. |
+| `columns` | string | `all` | Set on **Settings > Logging > What to log** (every box checked, or none, writes `all`). `all`, or a comma separated list of: `up`, `down`, `today_up`, `today_down` (bytes/s and bytes), `cpu`, `cpu_clock` (GHz), `cpu_temp`, `gpu`, `gpu_temp`, `ram`, `ram_used` (bytes), `ram_temp`, `disk`, `disk_temp`, `board_temp`, `fans` (`name=rpm;...`). `time` is always the first column. The lite build has no `*_temp` and `fans` columns: it ignores those keys. |
 | `max_days` | int | `30` | Delete log files older than this many days. `0` keeps every file. |
 
 ## [usage]: TrafficMonitor import (CheckIT)

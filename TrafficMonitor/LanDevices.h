@@ -15,9 +15,9 @@ namespace Lan
 
     struct Device
     {
-        std::wstring ip;                // "192.168.0.166"
+        std::wstring ip;                // "192.168.1.30"
         std::wstring mac;               // "b0:4e:26:0b:42:e0"; empty: unknown
-        std::wstring name;              // host name ("pi.local"); empty: none found
+        std::wstring name;              // host name ("raspberrypi.local"); empty: none found
         std::wstring vendor;            // "TP-Link" from the MAC prefix; empty: unknown
         Kind kind{ Kind::Unknown };     // a best guess (gateway, self, vendor, name)
         bool self{};                    // this PC

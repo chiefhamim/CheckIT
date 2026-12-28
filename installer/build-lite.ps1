@@ -81,9 +81,7 @@ What it keeps: network speed and traffic history, CPU and memory use, GPU and di
 ten taskbar styles, the hover cards, the details popups for those readings, and logging to CSV files. The popups
 say "Sensor details need the full version of CheckIT" where a sensor reading would be.
 
-Good to know: without the temperature columns the taskbar widget has a smaller width allowance. With the default
-readings, Rings (the style it starts in), Capsule, Bars and Meter fold one reading into a "+1" chip. Tiles,
-Sparkline, Minimal, Gauge, Columns and Classic show them all: right-click > Taskbar style.
+All ten taskbar styles show network, CPU, GPU and memory. To change the style: right-click > Taskbar style.
 
 Want the sensors? Use CheckIT-$version-Setup-x64.exe or CheckIT-$version-portable-x64.zip instead.
 

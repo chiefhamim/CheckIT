@@ -142,7 +142,7 @@ namespace DetailFly
     };
 
     // 1.0.5 (Bluetooth / Wi-Fi / Devices tabs): interactive lists. A button or switch carries a command string
-    // ("bt.connect:7CE91397A212", "wifi.forget:1hp") that the flyout runs (DetailFlyout.cpp RunCommand) without closing.
+    // ("bt.connect:A1B2C3D4E5F6", "wifi.forget:Home_5G") that the flyout runs (DetailFlyout.cpp RunCommand) without closing.
     enum class Tone { Neutral, Accent, Success, Warn, Danger, Muted };
 
     struct Pill                     // a small tinted pill: battery level, "Sound output", "Current"

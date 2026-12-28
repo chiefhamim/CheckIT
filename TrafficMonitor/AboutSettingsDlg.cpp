@@ -93,7 +93,25 @@ BOOL CAboutSettingsDlg::OnInitDialog()
         if (CWnd* pWnd = GetDlgItem(id))
             pWnd->ShowWindow(SW_HIDE);
     }
+#ifdef WITHOUT_TEMPERATURE
+    // The lite build has no sensor library: its own description, no LibreHardwareMonitor credit or link. The one credit
+    // left (TinyXML2) takes the first credit line.
+    auto lite_text = [](const wchar_t* key, const wchar_t* english)
+    {
+        CString text = CCommon::LoadText(key);
+        return text.IsEmpty() ? CString(english) : text;       //a language file without the 1.0.6 keys
+    };
+    SetDlgItemText(IDC_SETTINGS_ABOUT_DESC, lite_text(L"TXT_SETTINGS_ABOUT_DESC_LITE",
+        L"Taskbar and desktop monitor for network, CPU, memory, GPU and disks. Runs as a normal user."));
+    SetDlgItemText(IDC_SETTINGS_CREDIT_LHM, lite_text(L"TXT_SETTINGS_CREDIT_OTHER_LITE", L"Uses TinyXML2 (zlib licence)."));
+    for (UINT id : { IDC_SETTINGS_CREDIT_OTHER, IDC_SETTINGS_LINK_LHM })
+    {
+        if (CWnd* pWnd = GetDlgItem(id))
+            pWnd->ShowWindow(SW_HIDE);
+    }
+#else
     m_link_lhm.SetURL(_T("https://github.com/LibreHardwareMonitor/LibreHardwareMonitor"));
+#endif
     OnUpdateLinkBack(0, 0);
     return TRUE;
 }

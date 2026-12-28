@@ -434,7 +434,7 @@ namespace
         std::wstring id;
         EDataFlow flow{ eRender };
         DWORD state{};
-        std::vector<std::wstring> filters;      // KS filter device ids ("{2}.\\?\bthenum#...7ce91397a212_c00000000#...")
+        std::vector<std::wstring> filters;      // KS filter device ids ("{2}.\\?\bthenum#...a1b2c3d4e5f6_c00000000#...")
         std::wstring container;                 // PKEY_Device_ContainerId
     };
 
