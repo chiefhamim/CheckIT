@@ -17,6 +17,7 @@ This guide explains what CheckIT shows and every setting that changes it. For th
 - [Logging readings to CSV files](#logging-readings-to-csv-files)
 - [Other options](#other-options)
 - [Hardware monitoring, PawnIO and administrator rights](#hardware-monitoring-pawnio-and-administrator-rights)
+- [The lite build: no administrator rights](#the-lite-build-no-administrator-rights)
 - [Settings files](#settings-files)
 - [Troubleshooting](#troubleshooting)
 
@@ -418,7 +419,26 @@ When PawnIO is missing or cannot be opened:
 - The popups say which readings are missing and why.
 - GPU and disk sensors keep working.
 
-The lite build never reads these sensors. It runs as a normal user.
+Switching the temperature readings off does not remove the administrator prompt: the full build always asks for
+it. To run without it, use the lite build.
+
+## The lite build: no administrator rights
+
+`CheckIT-<version>-lite-portable-x64.zip` on the [releases page](https://github.com/chiefhamim/CheckIT/releases/latest) is CheckIT
+without the hardware-sensor library. It runs as a normal user: Windows never asks for administrator rights.
+
+- It shows network speed and traffic history, CPU and memory use, GPU and disk use, and the details popups for
+  them.
+- It has no temperatures, fan speeds, voltages or power readings, and it does not use PawnIO. The popups say
+  "Sensor details need the full version of CheckIT" where those readings would be.
+- It has no Settings app. Right-click > **Settings...** opens CheckIT's built-in settings window instead.
+- It is portable: unzip it anywhere you can write to (not Program Files) and run `CheckIT.exe`. Settings and
+  history stay in that folder.
+- Its Classic layout is narrower without the temperature columns, so the width allowance is smaller too. With
+  the default readings, Rings, Capsule, Bars and Meter fold one reading into a "+1" chip. Tiles, Sparkline,
+  Minimal, Gauge, Columns and Classic show them all.
+
+The right-click menu's header says "CheckIT Lite", and so does About.
 
 ## Settings files
 

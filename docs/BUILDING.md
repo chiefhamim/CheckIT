@@ -43,4 +43,7 @@ written.
 
 ## Installer
 
-`installeruild.ps1` builds CheckIT, publishes the Settings app and compiles the Inno Setup installer. See [installer/README.md](../installer/README.md).
+`installer\build.ps1` builds CheckIT, publishes the Settings app and compiles the Inno Setup installer. See [installer/README.md](../installer/README.md).
+
+`installer\build-portable.ps1` packages that build as the portable and core portable zips. `installer\build-lite.ps1`
+compiles the lite build and packages it as the lite portable zip.

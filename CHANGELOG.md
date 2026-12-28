@@ -2,6 +2,15 @@
 
 ## CheckIT 1.0.5 (4 December 2026)
 
+### Added on 28 December 2026: the lite download
+
+- **`CheckIT-1.0.5-lite-portable-x64.zip`** is now part of the release ([#43](https://github.com/chiefhamim/CheckIT/issues/43)).
+  It is the lite build of the same 1.0.5 source: no hardware-sensor library and no Settings app, so it runs as a
+  normal user and Windows never asks for administrator rights. It shows network, CPU, memory, GPU and disk use
+  and their popups, without temperatures, fans, voltages or power. The user guide described this build, but no
+  release carried it. `installer\build-lite.ps1` builds it.
+- Nothing else in the release changed. The other downloads are the same files with the same checksums.
+
 ### New
 
 - **Bluetooth tab** in the mainboard pop-up: turn Bluetooth on or off, connect, disconnect or remove paired devices,

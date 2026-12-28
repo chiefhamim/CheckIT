@@ -310,6 +310,9 @@ mark { background:var(--tint); color:inherit; border-radius:3px; }
       <p><b>Bluetooth</b> is checked about every 30 seconds so the battery history has no gaps. Turn any of them off in Settings › Network &amp; usage › Wireless &amp; devices.</p></div></details>
     <details data-f><summary>Where are my settings and history stored?</summary><div class="a">
       <p>In <code>config.ini</code> and <code>history_traffic.dat</code>: next to CheckIT.exe for the portable version, otherwise in <code>%AppData%\CheckIT</code>. Settings › General › Keep settings and history in switches between them.</p></div></details>
+    <details id="faq-lite" data-f><summary>Can CheckIT run without administrator rights?</summary><div class="a">
+      <p>Yes, with the <b>lite</b> download: <code>CheckIT-&lt;version&gt;-lite-portable-x64.zip</code> on the <a href="https://github.com/chiefhamim/CheckIT/releases/latest">releases page</a>. It leaves out the hardware-sensor library, so Windows never asks for administrator rights. It shows network, CPU, memory, GPU and disk use and their pop-ups, but no temperatures, fans, voltages or power, and it has no Settings app (right-click › Settings… opens a built-in window).</p>
+      <p>The full version always asks, also when the temperature readings are switched off.</p></div></details>
   </section>
 
   <footer><span class="grow"><img src="img/logo.png" alt="">CheckIT user guide · by chiefhamim · works offline</span><a href="https://github.com/chiefhamim/CheckIT">github.com/chiefhamim/CheckIT</a><a href="../USER_GUIDE.md">Every setting, in detail ›</a></footer>
