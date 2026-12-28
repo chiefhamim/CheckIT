@@ -1,0 +1,18 @@
+CheckIT lite - third-party notices
+==================================
+
+The lite build of CheckIT includes or uses the following third-party software. Each component keeps its own
+license.
+
+Bundled with CheckIT lite
+-------------------------
+TinyXML-2 ............................ zlib         https://github.com/leethomason/tinyxml2
+
+Microsoft Visual C++ 2015-2022 runtime and MFC libraries (msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll,
+mfc140u.dll), Microsoft Corporation. They are the unmodified redistributable files that come with Visual Studio
+2022, placed next to CheckIT.exe as Microsoft's redistribution terms allow.
+
+The lite build does not include LibreHardwareMonitor, its dependencies, the Settings app or any driver.
+
+CheckIT's code base derives from an Anti-996-licensed project. That license text is kept unchanged in LICENSE
+and LICENSE_CN.

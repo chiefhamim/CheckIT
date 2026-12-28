@@ -86,12 +86,28 @@ CPU · GPU · Memory · Mainboard · Network · Fans · Bluetooth · Wi-Fi, in t
 
 </details>
 
+<details>
+<summary><b>Portable and lite downloads (no Setup, or no administrator rights)</b></summary>
+<br>
+
+The [latest release](https://github.com/chiefhamim/CheckIT/releases/latest) also has three zip files. Unzip one anywhere you can write to (not Program Files) and run `CheckIT\CheckIT.exe`. Settings and history stay in that folder.
+
+| Download | What it is | Administrator rights |
+| :-- | :-- | :-- |
+| `CheckIT-<version>-portable-x64.zip` | Everything Setup installs, without installing | Asked for at start |
+| `CheckIT-<version>-core-portable-x64.zip` | The same without the Settings app (about 7 MB). Settings open in a built-in window. | Asked for at start |
+| `CheckIT-<version>-lite-portable-x64.zip` | **Lite:** no hardware-sensor library and no Settings app (about 5 MB). Network, CPU, memory, GPU and disk use and their popups, but no temperatures, fans, voltages or power. | **Never asked for** |
+
+The full build asks for administrator rights even when the temperature readings are switched off. Only the lite build runs as a normal user.
+
+</details>
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/headings/requirements-dark.svg"><img src=".github/assets/headings/requirements-light.svg" alt="Requirements" height="31"></picture>
 
 | | |
 | :-- | :-- |
 | **Windows** | Windows 10 version 2004 or newer, or Windows 11, 64-bit (x64) |
-| **Rights** | Administrator to install. CheckIT runs elevated so it can read hardware sensors. |
+| **Rights** | Administrator to install. CheckIT runs elevated so it can read hardware sensors. The lite download needs no administrator rights and reads no sensors. |
 | **Optional** | [PawnIO](https://pawnio.eu) driver, offered by Setup |
 
 <details>

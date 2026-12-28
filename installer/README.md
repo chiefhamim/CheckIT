@@ -14,6 +14,16 @@
 
 PawnIO is downloaded rather than bundled because the PawnIO.Setup repository has no license file that allows redistribution.
 
+## Portable and lite zips
+
+| Script | Output in `output\` | Contents |
+|---|---|---|
+| `build-portable.ps1` (after `build.ps1`) | `CheckIT-<version>-portable-x64.zip` | The files Setup installs, the Visual C++ and MFC runtime DLLs next to `CheckIT.exe`, and `global_cfg.ini` with `portable_mode = true` |
+| | `CheckIT-<version>-core-portable-x64.zip` | The same without the Settings app |
+| `build-lite.ps1` | `CheckIT-<version>-lite-portable-x64.zip` | The lite build (`CheckIT_Lite.sln`, "Release (lite)"): no sensor libraries and no Settings app, so it runs without administrator rights. The script refuses an exe that does not run `asInvoker` or that imports the sensor library. |
+
+A release carries Setup, the three zips, the source zip and `SHA256SUMS.txt`.
+
 ## Install, upgrade, uninstall
 - Installs per machine to `C:\Program Files\CheckIT` (admin). Settings and history stay in `%APPDATA%\CheckIT`, and `global_cfg.ini` forces that.
 - A running CheckIT is closed with WM_CLOSE, so it saves its history. Setup never force-kills it.
