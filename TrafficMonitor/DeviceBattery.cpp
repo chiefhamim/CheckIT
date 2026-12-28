@@ -16,13 +16,13 @@ namespace
     const DEVPROPKEY KEY_BLUETOOTH_BATTERY{ { 0x104EA319, 0x6EE2, 0x4701, { 0xBD, 0x47, 0x8D, 0xDB, 0xF4, 0x25, 0xBB, 0xE5 } }, 2 };
     const DEVPROPKEY KEY_FRIENDLY_NAME{ { 0xa45c254e, 0xdf1c, 0x4efd, { 0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0 } }, 14 };
     const DEVPROPKEY KEY_DEVICE_DESC{ { 0xa45c254e, 0xdf1c, 0x4efd, { 0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0 } }, 2 };
-    const DEVPROPKEY KEY_BLUETOOTH_ADDRESS{ { 0x2BD67D8B, 0x8BEB, 0x48D5, { 0x87, 0xE0, 0x6C, 0xDA, 0x34, 0x28, 0x04, 0x0A } }, 1 };   // "7CE91397A212"
+    const DEVPROPKEY KEY_BLUETOOTH_ADDRESS{ { 0x2BD67D8B, 0x8BEB, 0x48D5, { 0x87, 0xE0, 0x6C, 0xDA, 0x34, 0x28, 0x04, 0x0A } }, 1 };   // "A1B2C3D4E5F6"
     constexpr auto READ_INTERVAL = std::chrono::seconds(60);
 #ifndef DN_DEVICE_DISCONNECTED
     constexpr ULONG DN_DEVICE_DISCONNECTED = 0x02000000;
 #endif
 
-    // Addresses ("7CE91397A212") of the classic Bluetooth devices connected right now. A paired device keeps its device
+    // Addresses ("A1B2C3D4E5F6") of the classic Bluetooth devices connected right now. A paired device keeps its device
     // nodes and its last DEVPKEY_Bluetooth_Battery value while it is away, so the battery alone would show a stale level.
     // Uses the cached device list (no inquiry): fast. Radio off or no radio: the set is empty, so nothing counts as connected.
     std::set<std::wstring> ConnectedClassicAddresses()

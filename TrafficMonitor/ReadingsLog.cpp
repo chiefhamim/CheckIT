@@ -14,6 +14,17 @@ namespace
     const ULONGLONG FLUSH_INTERVAL_MS = 30000;
     const size_t FLUSH_BYTES = 32 * 1024;
 
+#ifdef WITHOUT_TEMPERATURE
+    // The lite build reads no sensors: the temperature and fan columns do not exist there (not in the settings page, not
+    // in the CSV files; their keys in [logging] columns are ignored)
+    const CReadingsLogger::ColumnInfo COLUMNS[]{
+        { L"up", "up_Bps" }, { L"down", "down_Bps" }, { L"today_up", "today_up_bytes" }, { L"today_down", "today_down_bytes" },
+        { L"cpu", "cpu_pct" }, { L"cpu_clock", "cpu_clock_ghz" },
+        { L"gpu", "gpu_pct" },
+        { L"ram", "ram_pct" }, { L"ram_used", "ram_used_bytes" },
+        { L"disk", "disk_pct" },
+    };
+#else
     const CReadingsLogger::ColumnInfo COLUMNS[]{
         { L"up", "up_Bps" }, { L"down", "down_Bps" }, { L"today_up", "today_up_bytes" }, { L"today_down", "today_down_bytes" },
         { L"cpu", "cpu_pct" }, { L"cpu_clock", "cpu_clock_ghz" }, { L"cpu_temp", "cpu_temp_c" },
@@ -22,6 +33,7 @@ namespace
         { L"disk", "disk_pct" }, { L"disk_temp", "disk_temp_c" }, { L"board_temp", "board_temp_c" },
         { L"fans", "fans_rpm" },
     };
+#endif
     const size_t COLUMN_COUNT = sizeof(COLUMNS) / sizeof(COLUMNS[0]);
 
     _locale_t CLocale()
@@ -410,7 +422,11 @@ bool CReadingsLogger::WantsSensorSnapshot() const
 {
     std::lock_guard<std::mutex> guard(m_impl->lock);
     const ReadingsLogSettings& s = m_impl->settings;
+#ifdef WITHOUT_TEMPERATURE
+    return false;       //no "fans" column in the lite build
+#else
     return s.enabled && (s.columns.empty() || s.columns == L"all" || s.columns.find(L"fans") != std::wstring::npos);
+#endif
 }
 
 void CReadingsLogger::SetEnabled(bool enabled)

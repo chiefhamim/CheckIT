@@ -1,5 +1,28 @@
 # Changelog
 
+## CheckIT 1.0.6 (28 December 2026)
+
+### Fixed
+
+- **Lite: every taskbar style now shows all four readings.** The lite build's Classic layout is narrow (it has no
+  temperature columns), so the width rule (Classic + 10 %) left Rings, Capsule, Bars and Meter no room for the
+  fourth reading: on the taskbar they folded memory into a "+1" chip, and Rings is the style lite starts in. The
+  lite build now allows Classic + 25 %. Rings is 261 px wide at 100 % scaling with network, CPU, GPU and memory
+  (Classic: 210 px). The full build keeps Classic + 10 %.
+- **Lite: Settings > Logging lists only what lite can read.** The temperature and fan columns are gone from the
+  page and from the CSV files, where they were always empty. Files written by 1.0.5 keep their old header; a new
+  file starts with the new one.
+- **Lite: the About page describes the lite build.** It no longer mentions temperatures and fans or credits the
+  sensor library, which lite does not contain.
+- **"Since CheckIT started"** in the network pop-up was written "Since checkit started".
+
+### Changed
+
+- **Sample data.** The sample Wi-Fi networks, network devices and Bluetooth adapter that the render test draws
+  (`--render-test`) now use invented names and addresses only (`Home_5G`, `192.168.1.x`, `AA:BB:CC:DD:EE:FF`).
+  This data only appears in the test pictures, never in normal use.
+- The lite download is part of every release from now on: `CheckIT-1.0.6-lite-portable-x64.zip`.
+
 ## CheckIT 1.0.5 (4 December 2026)
 
 ### Added on 28 December 2026: the lite download

@@ -75,9 +75,9 @@ How the modern styles look and fit:
   [Rings & Layout](#rings--layout).
 - **Fonts.** They use the taskbar font from Options, which is Segoe UI Variable by default.
 - **Theme.** They follow the light or dark taskbar theme.
-- **Width rule.** A modern style may be up to 10 % wider than the Classic layout of the same items. If it is wider,
-  CheckIT first tightens the spacing, in up to three steps. If it still does not fit, the taskbar window uses
-  Classic and writes a line to `error.log`.
+- **Width rule.** A modern style may be up to 10 % wider than the Classic layout of the same items (25 % in the
+  lite build, whose Classic layout is narrower). If it is wider, CheckIT first tightens the spacing, in up to four
+  steps. If it still does not fit, the taskbar window uses Classic and writes a line to `error.log`.
 - **Fan and sensor rings and the width rule.** These rings have no Classic counterpart, so their own width is added
   to the allowance. Adding one never pushes the other groups back to Classic.
 - **Requirements.** The modern styles need Direct2D rendering (**Options > Taskbar Window Settings**, on by
@@ -434,9 +434,11 @@ without the hardware-sensor library. It runs as a normal user: Windows never ask
 - It has no Settings app. Right-click > **Settings...** opens CheckIT's built-in settings window instead.
 - It is portable: unzip it anywhere you can write to (not Program Files) and run `CheckIT.exe`. Settings and
   history stay in that folder.
-- Its Classic layout is narrower without the temperature columns, so the width allowance is smaller too. With
-  the default readings, Rings, Capsule, Bars and Meter fold one reading into a "+1" chip. Tiles, Sparkline,
-  Minimal, Gauge, Columns and Classic show them all.
+- All ten taskbar styles show network, CPU, GPU and memory. Lite's Classic layout is narrower without the
+  temperature columns, so lite lets a style be up to 25 % wider than Classic instead of 10 %. (In 1.0.5 the
+  allowance was 10 %, and Rings, Capsule, Bars and Meter folded one reading into a "+1" chip.)
+- **Settings > Logging** offers only the columns lite can read: speeds, traffic, CPU use and clock, GPU use,
+  memory and disk use. There are no temperature or fan columns.
 
 The right-click menu's header says "CheckIT Lite", and so does About.
 

@@ -35,7 +35,8 @@
 //   displayed item (in item order), then FAN (disabled). Once written, item_order no longer orders the modern groups.
 //
 // WIDTH RULE (modern styles, CTaskBarDlg::ApplyModernLayout)
-//   A modern style may be round(classic width x 1.08) wide; beyond that its spacing is tightened (levels 1-3), and if it
+//   A modern style may be round(classic width x 1.10) wide (lite build: x 1.25, CTaskBarModernLayout::WIDTH_ALLOWANCE_PERCENT);
+//   beyond that its spacing is tightened (levels 1-4), and if it
 //   still does not fit, Classic is used. FAN and SENSOR groups have no classic counterpart, so the classic width cannot
 //   account for them: the allowance grows by the width those groups take at the same tighten level (including their
 //   gap / divider). Adding groups therefore never makes the other groups fall back to Classic; tightening still applies.

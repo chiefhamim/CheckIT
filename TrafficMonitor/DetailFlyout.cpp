@@ -3001,12 +3001,13 @@ struct CDetailFlyout::Impl
         return y + inner_h + 2.f * SECTION_PAD_Y;
     }
 
-    // "TOP PROCESSES" -> "Top processes"; known acronyms stay upper case ("PCI EXPRESS" -> "PCI express")
+    // "TOP PROCESSES" -> "Top processes"; known acronyms stay upper case ("PCI EXPRESS" -> "PCI express"), and the
+    // product name keeps its own spelling ("SINCE CHECKIT STARTED" -> "Since CheckIT started")
     static std::wstring SentenceCase(const std::wstring& text)
     {
         static const wchar_t* const KEEP[]{ L"CPU", L"GPU", L"RAM", L"PCI", L"BIOS", L"DIMM", L"CCD", L"SPD", L"USB", L"NVME", L"SSD", L"HDD", L"IP",
             L"IPV4", L"IPV6", L"DNS", L"MAC", L"VRAM", L"SOC", L"TDP", L"LAN", L"WAN", L"ID", L"SMART", L"S.M.A.R.T.", L"DDR4", L"DDR5", L"XMP", L"EXPO",
-            L"DHCP", L"SSID", L"VPN", L"PPT", L"EDC", L"TDC", L"VRM", L"PCH", L"TB", L"GB", L"MB", L"L1", L"L2", L"L3" };
+            L"DHCP", L"SSID", L"BSSID", L"PID", L"VPN", L"PPT", L"EDC", L"TDC", L"VRM", L"PCH", L"TB", L"GB", L"MB", L"L1", L"L2", L"L3" };
         bool has_lower = false;
         for (wchar_t ch : text)
             has_lower = has_lower || std::iswlower(ch);
@@ -3024,7 +3025,9 @@ struct CDetailFlyout::Impl
             bool keep = false;
             for (const wchar_t* k : KEEP)
                 keep = keep || word == k;
-            if (!keep && !word.empty())
+            if (word == L"CHECKIT")
+                word = L"CheckIT";
+            else if (!keep && !word.empty())
             {
                 ::CharLowerBuffW(&word[0], static_cast<DWORD>(word.size()));
                 if (first)

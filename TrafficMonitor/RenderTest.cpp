@@ -1280,7 +1280,9 @@ namespace
         return true;
     }
 
-    // 1.0.5: fixed Bluetooth / Wi-Fi / network data for the wireless tabs (the managers never start in the render test)
+    // 1.0.5: fixed Bluetooth / Wi-Fi / network data for the wireless tabs (the managers never start in the render test).
+    // 1.0.6: every name and address here is made up (network names, hardware addresses, 192.168.1.x): keep it that way,
+    // never paste values from a real network into the fixtures.
     void SetWirelessFixtures()
     {
         FILETIME ft{};
@@ -1289,7 +1291,7 @@ namespace
         constexpr int64_t MIN = 600'000'000LL, HOUR = 60 * MIN, DAY = 24 * HOUR;
 
         Bt::Snapshot bt;
-        bt.adapter = { true, true, true, L"MediaTek Bluetooth Adapter", L"5.4", L"PC", L"7CE91397A212" };
+        bt.adapter = { true, true, true, L"MediaTek Bluetooth Adapter", L"5.4", L"PC", L"AABBCCDDEEFF" };
         bt.devices.push_back({ L"A1B2C3D4E5F6", L"soundcore Liberty 5", Bt::Kind::Headset, true, true, true, 64, now - 2 * HOUR, now - 2 * HOUR - 14 * MIN });
         bt.devices.push_back({ L"112233445566", L"Galaxy S25 Ultra", Bt::Kind::Phone, true, false, false, 80, now - 3 * HOUR, now - 3 * HOUR, false, 20 });  //a phone: its level in steps of 20
         bt.devices.push_back({ L"665544332211", L"MX Master 3S", Bt::Kind::Mouse, false, false, false, -1, now - 2 * DAY, 0 });
@@ -1323,39 +1325,39 @@ namespace
         w.present = true;
         w.adapter = L"MediaTek Wi-Fi 7 MT7925 Wireless LAN Card";
         w.radio_on = true;
-        w.connection = { true, L"TP-Link_AD3A_5G", L"b0:4e:26:ad:3a:5c", L"TP-Link_AD3A_5G", L"WPA2-Personal", L"Wi-Fi 6 (802.11ax)", 78, -58, 153, 5.f, 31, 864.0, 720.6, L"192.168.0.140" };
+        w.connection = { true, L"Home_5G", L"b0:4e:26:10:20:5c", L"Home_5G", L"WPA2-Personal", L"Wi-Fi 6 (802.11ax)", 78, -58, 153, 5.f, 31, 864.0, 720.6, L"192.168.1.40" };
         for (int i = 0; i < 120; i++)
             w.signal.push_back({ now - (120 - i) * 5 * 10'000'000LL, -58 - static_cast<int>(4.0 * std::sin(i * 0.21)) - (i > 70 && i < 82 ? 9 : 0), 78 });
         auto net = [&](const wchar_t* ssid, const wchar_t* bssid, int q, int rssi, int ch, float band, const wchar_t* sec, const wchar_t* std_, int use, bool conn, bool saved)
         {
             w.nearby.push_back({ ssid, bssid, q, rssi, ch, band, sec, std_, use, conn, saved });
         };
-        net(L"TP-Link_AD3A_5G", L"b0:4e:26:ad:3a:5c", 78, -58, 153, 5.f, L"WPA2-Personal", L"Wi-Fi 6", 31, true, true);
-        net(L"", L"7a:20:51:2e:bc:cb", 69, -62, 2, 2.4f, L"WPA2-Personal", L"Wi-Fi 4", -1, false, false);
-        net(L"Raju", L"c4:e9:84:10:22:31", 52, -71, 36, 5.f, L"WPA2-Personal", L"Wi-Fi 5", 12, false, false);
-        net(L"TP-Link_AD3A", L"b0:4e:26:ad:3a:5b", 49, -73, 6, 2.4f, L"WPA2-Personal", L"Wi-Fi 4", 44, false, false);
-        net(L"Hello Us", L"50:d4:f7:88:01:9e", 38, -79, 6, 2.4f, L"WPA3-Personal", L"Wi-Fi 6", -1, false, false);
-        net(L"", L"7a:20:51:2e:bc:cc", 24, -86, 40, 5.f, L"WPA2-Personal", L"Wi-Fi 5", -1, false, false);
-        net(L"Mahin_2G", L"18:d6:c7:44:aa:10", 21, -88, 11, 2.4f, L"Open", L"Wi-Fi 4", -1, false, false);
-        w.saved.push_back({ L"TP-Link_AD3A_5G", L"TP-Link_AD3A_5G", true, true, true, L"WPA2-Personal" });
-        w.saved.push_back({ L"Hamim's S25 Ultra", L"Hamim's S25 Ultra", true, false, false, L"WPA3-Personal" });
-        w.saved.push_back({ L"1hp", L"1hp", false, false, false, L"WPA2-Personal" });
+        net(L"Home_5G", L"b0:4e:26:10:20:5c", 78, -58, 153, 5.f, L"WPA2-Personal", L"Wi-Fi 6", 31, true, true);
+        net(L"", L"7a:10:20:30:40:cb", 69, -62, 2, 2.4f, L"WPA2-Personal", L"Wi-Fi 4", -1, false, false);
+        net(L"Lakeview", L"c4:e9:84:01:02:31", 52, -71, 36, 5.f, L"WPA2-Personal", L"Wi-Fi 5", 12, false, false);
+        net(L"Home_2.4G", L"b0:4e:26:10:20:5b", 49, -73, 6, 2.4f, L"WPA2-Personal", L"Wi-Fi 4", 44, false, false);
+        net(L"Blue Door", L"50:d4:f7:0a:0b:9e", 38, -79, 6, 2.4f, L"WPA3-Personal", L"Wi-Fi 6", -1, false, false);
+        net(L"", L"7a:10:20:30:40:cc", 24, -86, 40, 5.f, L"WPA2-Personal", L"Wi-Fi 5", -1, false, false);
+        net(L"Cafe_Free", L"18:d6:c7:0c:0d:10", 21, -88, 11, 2.4f, L"Open", L"Wi-Fi 4", -1, false, false);
+        w.saved.push_back({ L"Home_5G", L"Home_5G", true, true, true, L"WPA2-Personal" });
+        w.saved.push_back({ L"Alex's Phone", L"Alex's Phone", true, false, false, L"WPA3-Personal" });
+        w.saved.push_back({ L"Workshop", L"Workshop", false, false, false, L"WPA2-Personal" });
         Wifi::CWifi::Instance().SetForTest(w);
 
         Lan::Snapshot l;
         l.interface_name = L"Ethernet";
-        l.subnet = L"192.168.0.0/24";
+        l.subnet = L"192.168.1.0/24";
         auto dev = [&](const wchar_t* ip, const wchar_t* mac, const wchar_t* name, const wchar_t* vendor, Lan::Kind kind, bool self, bool gw, bool rnd, int64_t seen)
         {
             l.devices.push_back({ ip, mac, name, vendor, kind, self, gw, rnd, seen });
         };
-        dev(L"192.168.0.102", L"34:5a:60:c6:1e:2e", L"PC", L"", Lan::Kind::ThisPC, true, false, false, now);
-        dev(L"192.168.0.1", L"b0:4e:26:0b:42:e0", L"", L"TP-Link", Lan::Kind::Router, false, true, false, now);
-        dev(L"192.168.0.149", L"8a:12:9c:40:aa:01", L"Android_FHK3GBX1.local", L"", Lan::Kind::Phone, false, false, true, now - 30 * 10'000'000LL);
-        dev(L"192.168.0.166", L"dc:a6:32:5e:01:7d", L"pi.local", L"Raspberry Pi", Lan::Kind::Server, false, false, false, now);
-        dev(L"192.168.0.107", L"90:cd:b6:49:66:6f", L"", L"Hon Hai (Foxconn)", Lan::Kind::Unknown, false, false, false, now - 25 * MIN);
-        dev(L"192.168.0.154", L"8a:54:7b:eb:42:32", L"", L"", Lan::Kind::Phone, false, false, true, now - 3 * MIN);
-        l.hotspot = { true, false, L"Hamim's PC", 8, {}, L"" };
+        dev(L"192.168.1.20", L"d8:43:ae:12:9f:01", L"PC", L"", Lan::Kind::ThisPC, true, false, false, now);
+        dev(L"192.168.1.1", L"b0:4e:26:10:20:e0", L"", L"TP-Link", Lan::Kind::Router, false, true, false, now);
+        dev(L"192.168.1.52", L"8a:01:02:03:04:01", L"android-phone.local", L"", Lan::Kind::Phone, false, false, true, now - 30 * 10'000'000LL);
+        dev(L"192.168.1.30", L"dc:a6:32:01:02:03", L"raspberrypi.local", L"Raspberry Pi", Lan::Kind::Server, false, false, false, now);
+        dev(L"192.168.1.61", L"90:cd:b6:0a:0b:0c", L"", L"Hon Hai (Foxconn)", Lan::Kind::Unknown, false, false, false, now - 25 * MIN);
+        dev(L"192.168.1.73", L"8a:0d:0e:0f:10:32", L"", L"", Lan::Kind::Phone, false, false, true, now - 3 * MIN);
+        l.hotspot = { true, false, L"DESKTOP-PC", 8, {}, L"" };
         Lan::CLanDevices::Instance().SetForTest(l);
     }
 

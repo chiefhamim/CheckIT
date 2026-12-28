@@ -2443,7 +2443,7 @@ bool CTaskBarDlg::ApplyModernLayout()
     settings.laptop_mode = theApp.m_taskbar_data.laptop_mode;
     settings.laptop_items = theApp.m_taskbar_data.EffectiveLaptopItems();
 
-    //Hard budget: never wider than the classic layout + 8 % (FAN / SENSOR groups have no classic counterpart: they add their
+    //Hard budget: never wider than the classic layout + 10 % (lite build + 25 %; FAN / SENSOR groups have no classic counterpart: they add their
     //own width, CheckitRings.h width rule), and never wider than the room beside the taskbar buttons. Tighten level by level
     //(gaps, then the mainboard label, then smaller graphics). Beside the taskbar buttons a style that still does not fit
     //goes on: the compact form (each device shows its usage only), then without the plugin items, then whole groups are left
